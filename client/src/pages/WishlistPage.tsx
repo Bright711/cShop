@@ -71,7 +71,7 @@ export default function WishlistPage() {
                                 <Image src={product.images[0]} alt={product.name} width={96} height={96} className="h-24 w-24 rounded bg-slate-100 object-cover" />
                                 <span>
                                     <span className="block font-medium text-slate-800">{product.name}</span>
-                                    <span className="mt-1 block text-slate-600">{import.meta.env.VITE_CURRENCY_SYMBOL || "$"}{Number(product.price).toFixed(2)}</span>
+                                    <span className="mt-1 block text-slate-600">{import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"} {Number(product.price).toFixed(2)}</span>
                                     {!product.inStock && <span className="mt-1 block text-sm text-red-700">Out of stock</span>}
                                 </span>
                             </Link>

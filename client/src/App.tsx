@@ -15,9 +15,11 @@ const AdminApprovePage = lazy(() => import("@/pages/AdminApprovePage"));
 const AdminCouponsPage = lazy(() => import("@/pages/AdminCouponsPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const AdminOrdersPage = lazy(() => import("@/pages/AdminOrdersPage"));
+const AdminContactMessagesPage = lazy(() => import("@/pages/AdminContactMessagesPage"));
 const AdminStoresPage = lazy(() => import("@/pages/AdminStoresPage"));
 const CartPage = lazy(() => import("@/pages/CartPage"));
 const CreateStorePage = lazy(() => import("@/pages/CreateStorePage"));
+const ContactPage = lazy(() => import("@/pages/ContactPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const LoadingPage = lazy(() => import("@/pages/LoadingPage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
@@ -32,6 +34,7 @@ const WishlistPage = lazy(() => import("@/pages/WishlistPage"));
 const ShopPage = lazy(() => import("@/pages/ShopPage"));
 const StoreDashboardPage = lazy(() => import("@/pages/StoreDashboardPage"));
 const StoreOrdersPage = lazy(() => import("@/pages/StoreOrdersPage"));
+const StoreSettingsPage = lazy(() => import("@/pages/StoreSettingsPage"));
 const StoreShopPage = lazy(() => import("@/pages/StoreShopPage"));
 
 function PublicLayout() {
@@ -56,6 +59,7 @@ export default function App() {
             <Route path="approve" element={<AdminApprovePage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="contact-messages" element={<AdminContactMessagesPage />} />
             <Route path="stores" element={<AdminStoresPage />} />
           </Route>
         </Route>
@@ -65,13 +69,17 @@ export default function App() {
             <Route path="add-product" element={<AddProductPage />} />
             <Route path="manage-product" element={<ManageProductPage />} />
             <Route path="orders" element={<StoreOrdersPage />} />
+            <Route path="settings" element={<StoreSettingsPage />} />
           </Route>
         </Route>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="cart" element={<CartPage />} />
-          <Route path="create-store" element={<CreateStorePage />} />
+          <Route element={<RequireRole roles={["customer", "seller"]} />}>
+            <Route path="create-store" element={<CreateStorePage />} />
+          </Route>
+          <Route path="contact" element={<ContactPage />} />
           <Route path="loading" element={<LoadingPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="orders" element={<OrdersPage />} />

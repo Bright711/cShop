@@ -180,6 +180,23 @@ export type ApiOrder = {
   currency: string;
 };
 
+export type ApiPayment = {
+  id: string;
+  order: string;
+  provider: "COD" | "MPESA";
+  amount: string;
+  status: "INITIATING" | "PENDING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "EXPIRED";
+  payment_reference: string;
+  transaction_id: string | null;
+  phone_number: string;
+  failure_reason: string;
+  callback_received_at: string | null;
+  verified_at: string | null;
+  transaction_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Paginated<T> = {
   count: number;
   next: string | null;

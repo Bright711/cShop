@@ -15,7 +15,7 @@ import { api } from "@/services/api";
 const ProductDetails = ({ product }: { product: ApiProduct }) => {
 
     const productId = product.id;
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || '$';
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh";
 
     const cart = useAppSelector(state => state.cart.cartItems);
     const dispatch = useAppDispatch();
@@ -109,8 +109,8 @@ const ProductDetails = ({ product }: { product: ApiProduct }) => {
                 </div>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-start gap-3 text-2xl font-semibold text-slate-800">
-                        <p> {currency}{product.price} </p>
-                        <p className="text-xl text-slate-500 line-through">{currency}{product.mrp}</p>
+                        <p> {currency} {product.price} </p>
+                        <p className="text-xl text-slate-500 line-through">{currency} {product.mrp}</p>
                     </div>
                     <button
                         type="button"

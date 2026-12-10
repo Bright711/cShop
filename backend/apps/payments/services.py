@@ -14,7 +14,9 @@ from .models import Payment
 
 
 class PaymentProviderError(Exception):
-    pass
+    def __init__(self, message, *, uncertain=False):
+        super().__init__(message)
+        self.uncertain = uncertain
 
 
 def _base_url():
@@ -62,19 +64,29 @@ def normalize_phone(value):
 
 
 def _post_json(path, payload):
+    token = _access_token()
     try:
         response = requests.post(
             f"{_base_url()}{path}",
             json=payload,
-            headers={"Authorization": f"Bearer {_access_token()}"},
+            headers={"Authorization": f"Bearer {token}"},
             timeout=15,
         )
         response.raise_for_status()
         data = response.json()
     except (requests.RequestException, ValueError) as exc:
-        raise PaymentProviderError("The M-Pesa request could not be completed.") from exc
+        uncertain = path.endswith("/mpesa/stkpush/v1/processrequest")
+        if isinstance(exc, requests.HTTPError) and exc.response is not None:
+            uncertain = uncertain and exc.response.status_code >= 500
+        raise PaymentProviderError(
+            "The M-Pesa request could not be completed.",
+            uncertain=uncertain,
+        ) from exc
     if not isinstance(data, dict):
-        raise PaymentProviderError("M-Pesa returned an unexpected response.")
+        raise PaymentProviderError(
+            "M-Pesa returned an unexpected response.",
+            uncertain=path.endswith("/mpesa/stkpush/v1/processrequest"),
+        )
     return data
 
 
@@ -112,7 +124,10 @@ def initiate_mpesa(payment, phone_number):
         raise PaymentProviderError(data.get("ResponseDescription") or "M-Pesa rejected the payment request.")
     checkout_request_id = data.get("CheckoutRequestID")
     if not checkout_request_id:
-        raise PaymentProviderError("M-Pesa did not return a checkout request reference.")
+        raise PaymentProviderError(
+            "M-Pesa did not return a checkout request reference.",
+            uncertain=True,
+        )
 
     payment.merchant_request_id = data.get("MerchantRequestID", "")
     payment.checkout_request_id = checkout_request_id
@@ -121,9 +136,45 @@ def initiate_mpesa(payment, phone_number):
     payment.status = Payment.Status.PENDING
     payment.save(update_fields=(
         "merchant_request_id", "checkout_request_id", "phone_number",
-        "provider_response", "status", "updated_at",
+        "provider_response", "status", "failure_reason", "updated_at",
     ))
     return payment
+
+
+def _terminal_status_for_result(result_code):
+    if str(result_code) == "1032":
+        return Payment.Status.CANCELLED
+    if str(result_code) == "1037":
+        return Payment.Status.EXPIRED
+    return Payment.Status.FAILED
+
+
+def _save_terminal_failure(payment, result_code, description):
+    with transaction.atomic():
+        payment = Payment.objects.select_for_update().get(pk=payment.pk)
+        if payment.status in {
+            Payment.Status.SUCCEEDED,
+            Payment.Status.FAILED,
+            Payment.Status.CANCELLED,
+            Payment.Status.EXPIRED,
+        }:
+            return payment
+        order = Order.objects.select_for_update().get(pk=payment.order_id)
+        payment.status = _terminal_status_for_result(result_code)
+        payment.failure_reason = str(description or "M-Pesa payment was not completed.")[:1000]
+        payment.save(update_fields=("status", "failure_reason", "updated_at"))
+        if order.payment_status != Order.PaymentStatus.PAID:
+            order.payment_status = Order.PaymentStatus.FAILED
+            order.save(update_fields=("payment_status", "updated_at"))
+        return payment
+
+
+def _transaction_datetime(value):
+    try:
+        parsed = datetime.strptime(str(value), "%Y%m%d%H%M%S")
+    except (TypeError, ValueError):
+        return None
+    return timezone.make_aware(parsed, ZoneInfo("Africa/Nairobi"))
 
 
 def _query_stk(checkout_request_id):
@@ -142,7 +193,14 @@ def _query_stk(checkout_request_id):
 
 
 def process_mpesa_callback(payload):
-    callback = payload.get("Body", {}).get("stkCallback", {})
+    if not isinstance(payload, dict):
+        raise PaymentProviderError("Callback payload must be an object.")
+    body = payload.get("Body")
+    if not isinstance(body, dict):
+        raise PaymentProviderError("Callback is missing its STK result.")
+    callback = body.get("stkCallback", {})
+    if not isinstance(callback, dict):
+        raise PaymentProviderError("Callback is missing its STK result.")
     checkout_request_id = callback.get("CheckoutRequestID")
     if not checkout_request_id:
         raise PaymentProviderError("Callback is missing a checkout request reference.")
@@ -152,7 +210,12 @@ def process_mpesa_callback(payload):
 
     with transaction.atomic():
         payment = Payment.objects.select_for_update().get(pk=payment.pk)
-        if payment.status == Payment.Status.SUCCEEDED:
+        if payment.status in {
+            Payment.Status.SUCCEEDED,
+            Payment.Status.FAILED,
+            Payment.Status.CANCELLED,
+            Payment.Status.EXPIRED,
+        }:
             return payment
         payment.provider_response = payload
         payment.callback_received_at = timezone.now()
@@ -163,16 +226,23 @@ def process_mpesa_callback(payload):
         return payment
     if str(query.get("ResponseCode")) != "0":
         return payment
-    if str(query.get("ResultCode")) != "0":
-        payment.status = Payment.Status.FAILED
-        payment.save(update_fields=("status", "updated_at"))
-        order = payment.order
-        if order.payment_status != Order.PaymentStatus.PAID:
-            order.payment_status = Order.PaymentStatus.FAILED
-            order.save(update_fields=("payment_status", "updated_at"))
+    query_result_code = query.get("ResultCode")
+    callback_result_code = callback.get("ResultCode")
+    if str(query_result_code) != str(callback_result_code):
         return payment
+    if str(query_result_code) != "0":
+        return _save_terminal_failure(
+            payment,
+            query_result_code,
+            query.get("ResultDesc") or callback.get("ResultDesc"),
+        )
 
-    metadata_items = callback.get("CallbackMetadata", {}).get("Item", [])
+    callback_metadata = callback.get("CallbackMetadata")
+    if not isinstance(callback_metadata, dict):
+        return payment
+    metadata_items = callback_metadata.get("Item", [])
+    if not isinstance(metadata_items, list):
+        return payment
     metadata = {item.get("Name"): item.get("Value") for item in metadata_items if isinstance(item, dict)}
     try:
         callback_amount = Decimal(str(metadata["Amount"]))
@@ -181,10 +251,26 @@ def process_mpesa_callback(payload):
         return payment
     if callback_amount != payment.amount or not receipt:
         return payment
+    callback_merchant_id = callback.get("MerchantRequestID")
+    if (
+        callback_merchant_id
+        and payment.merchant_request_id
+        and str(callback_merchant_id) != payment.merchant_request_id
+    ):
+        return payment
+    callback_phone = metadata.get("PhoneNumber")
+    if callback_phone and str(callback_phone) != payment.phone_number:
+        return payment
+    transaction_at = _transaction_datetime(metadata.get("TransactionDate"))
 
     with transaction.atomic():
         payment = Payment.objects.select_for_update().get(pk=payment.pk)
-        if payment.status == Payment.Status.SUCCEEDED:
+        if payment.status in {
+            Payment.Status.SUCCEEDED,
+            Payment.Status.FAILED,
+            Payment.Status.CANCELLED,
+            Payment.Status.EXPIRED,
+        }:
             return payment
         order = Order.objects.select_for_update().get(pk=payment.order_id)
         if payment.amount != order.total_amount:
@@ -195,9 +281,41 @@ def process_mpesa_callback(payload):
         payment.status = Payment.Status.SUCCEEDED
         payment.transaction_id = receipt
         payment.verified_at = timezone.now()
-        payment.save(update_fields=("status", "transaction_id", "verified_at", "updated_at"))
+        payment.failure_reason = ""
+        payment.transaction_at = transaction_at
+        payment.save(update_fields=(
+            "status", "transaction_id", "verified_at", "transaction_at",
+            "failure_reason", "updated_at",
+        ))
         order.payment_status = Order.PaymentStatus.PAID
         if order.status == Order.Status.PENDING:
             order.status = Order.Status.CONFIRMED
         order.save(update_fields=("payment_status", "status", "updated_at"))
     return payment
+
+
+def reconcile_mpesa_payment(payment):
+    if payment.status in {
+        Payment.Status.SUCCEEDED,
+        Payment.Status.FAILED,
+        Payment.Status.CANCELLED,
+        Payment.Status.EXPIRED,
+    }:
+        return payment
+    if not payment.checkout_request_id:
+        return payment
+    query = _query_stk(payment.checkout_request_id)
+    if str(query.get("CheckoutRequestID")) != payment.checkout_request_id:
+        return payment
+    if str(query.get("ResponseCode")) != "0":
+        return payment
+    result_code = query.get("ResultCode")
+    if str(result_code) == "0":
+        if payment.callback_received_at:
+            return process_mpesa_callback(payment.provider_response)
+        return payment
+    return _save_terminal_failure(
+        payment,
+        result_code,
+        query.get("ResultDesc"),
+    )

@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.catalog.models import Category, Product, Store
-from apps.commerce.models import Address, Cart, CartItem, Coupon, Fulfillment, Order, OrderItem, Wishlist, WishlistItem
+from apps.commerce.models import Address, Cart, CartItem, ContactMessage, Coupon, Fulfillment, Order, OrderItem, Wishlist, WishlistItem
 
 
 User = get_user_model()
@@ -51,6 +51,63 @@ class CommerceApiTests(APITestCase):
             "/api/orders/checkout/", data, format="json",
             HTTP_IDEMPOTENCY_KEY=key,
         )
+
+    def test_checkout_preflight_allows_idempotency_key_header(self):
+        response = self.client.options(
+            "/api/orders/checkout/",
+            HTTP_ORIGIN="http://localhost:5173",
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS="authorization,content-type,idempotency-key",
+        )
+        self.assertEqual(response.status_code, 200)
+        allowed_headers = response["Access-Control-Allow-Headers"].lower()
+        self.assertIn("idempotency-key", allowed_headers)
+
+    def test_contact_message_is_saved_and_admin_can_update_status(self):
+        self.client.force_authenticate(None)
+        response = self.client.post(
+            "/api/contact/",
+            {
+                "full_name": "Casey Buyer",
+                "email": "casey@example.com",
+                "phone_number": "",
+                "subject": "Order question",
+                "message": "I have a question about a recent order.",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        message = ContactMessage.objects.get()
+
+        forbidden = self.client.get("/api/admin/contact-messages/")
+        self.assertIn(forbidden.status_code, (401, 403))
+
+        admin = User.objects.create_superuser(
+            "admin-contact@example.com", "Secure-test-password-2026!"
+        )
+        self.client.force_authenticate(admin)
+        listing = self.client.get("/api/admin/contact-messages/")
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(listing.data["results"][0]["id"], message.id)
+
+        updated = self.client.patch(
+            f"/api/admin/contact-messages/{message.id}/",
+            {"status": ContactMessage.Status.RESOLVED},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200, updated.data)
+        message.refresh_from_db()
+        self.assertEqual(message.status, ContactMessage.Status.RESOLVED)
+
+    def test_contact_message_rejects_invalid_required_fields(self):
+        self.client.force_authenticate(None)
+        response = self.client.post(
+            "/api/contact/",
+            {"full_name": "", "email": "not-an-email", "subject": "", "message": ""},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(ContactMessage.objects.exists())
 
     def test_cart_add_update_and_stock_validation(self):
         first = self.add_to_cart()

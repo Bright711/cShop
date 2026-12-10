@@ -8,7 +8,7 @@ import { assets } from "@/assets/assets";
 
 const ProductCard = ({ product }: { product: ApiProduct }) => {
 
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || '$'
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"
 
     // calculate the average rating of the product
     const rating = product.rating.length
@@ -29,7 +29,7 @@ const ProductCard = ({ product }: { product: ApiProduct }) => {
                         ))}
                     </div>
                 </div>
-                <p>{currency}{product.price}</p>
+                <p>{currency} {product.price}</p>
             </div>
         </Link>
     )

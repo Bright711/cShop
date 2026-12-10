@@ -43,7 +43,7 @@ backend/
     |   `-- tests/test_commerce_api.py
     `-- payments/
         |-- models.py, serializers.py, views.py, urls.py, services.py, admin.py
-        |-- migrations/0001_initial.py and 0002_*.py
+        |-- migrations/0001_initial.py, 0002_*.py, and 0003_*.py
         `-- tests/test_mpesa_api.py
 ```
 
@@ -74,7 +74,7 @@ The project uses the Django ORM (not Prisma). PostgreSQL is selected by a Postgr
 | `Order` | Customer FK, unique order number and optional checkout idempotency key, decimal totals, shipping-address JSON snapshot, status, payment method/status, optional coupon and delivery note. |
 | `OrderItem` | Order/store FKs, optional product FK, and immutable name/SKU/unit-price/quantity/subtotal snapshots. Product deletion does not erase the order line. |
 | `Fulfillment` | One row per `(order, store)`, status, tracking number and delivery method. Enables each seller in a multi-vendor order to fulfill their portion. |
-| `Payment` | Order/user FKs, provider, amount, reference, status, provider request/transaction IDs and verification/callback timestamps. Multiple attempts are allowed for retrying a failed provider attempt. |
+| `Payment` | Order/user FKs, provider, amount, unique reference, customer phone, status, provider request/transaction IDs, failure detail, transaction time, and verification/callback timestamps. Multiple attempts are allowed for retrying a failed provider attempt. |
 | `Wishlist` | One-to-one customer wishlist. |
 | `WishlistItem` | Wishlist/product FKs with unique `(wishlist, product)`. |
 | `Review` | Customer/product/order FKs, 1-5 rating, comment, moderation flag. One review per customer/product; only a delivered purchase can be reviewed. |
@@ -281,7 +281,7 @@ Checkout locks the cart, address, coupon, and inventory rows; recalculates every
 |---|---|---|
 | `POST` | `/payments/initiate/` | Owner/staff; M-Pesa only; body `order_id`, `phone_number`. Starts an STK attempt or returns its current state. |
 | `GET` | `/payments/{id}/` | Owner/staff payment status. |
-| `POST` | `/payments/{id}/reconcile/` | Owner/staff; retries provider query after callback data was received. |
+| `POST` | `/payments/{id}/reconcile/` | Owner/staff; queries Daraja for a pending attempt. |
 | `POST` | `/payments/webhooks/mpesa/` | Public provider callback; server verifies with Daraja before marking paid. |
 | `POST` | `/payments/{id}/confirm-cash/` | Staff only; confirms collected COD payment; cannot confirm M-Pesa. |
 
@@ -301,11 +301,19 @@ Checkout locks the cart, address, coupon, and inventory rows; recalculates every
 
 ## 31-32. Payment and M-Pesa architecture
 
-Payment provider logic is isolated in `apps/payments/services.py`. A COD order remains unpaid until a staff member confirms cash collection through `/payments/{id}/confirm-cash/`. M-Pesa requires `CURRENCY=KES`, whole KES amounts, valid Kenyan phone numbers, Daraja credentials, and a callback URL. The service obtains an OAuth token, issues STK Push, records provider IDs, and does not infer success from the browser.
+Payment provider logic is isolated in `apps/payments/services.py`. A COD order remains unpaid until a staff member confirms cash collection through `/payments/{id}/confirm-cash/`. For M-Pesa, checkout first creates an unpaid order; the customer then enters a Kenyan mobile number in the payment dialog. The server validates the order's stored total, obtains a Daraja OAuth token, sends the STK Push, and records the provider IDs and phone. The customer enters their PIN only in Safaricom's official prompt on their phone; C-Shop must never request or store that PIN.
 
-Callbacks are correlated using the unique Daraja checkout request ID. The backend queries Daraja, checks the response code, amount and receipt, then atomically marks payment/order paid. Duplicate callbacks are safe. Failed attempts can be retried; an in-flight attempt is not duplicated. When a provider query is temporarily unavailable, the callback is acknowledged for later authenticated reconciliation; this project does not include a background task queue.
+Callbacks are correlated using the unique Daraja checkout request ID. The backend queries Daraja and requires a successful provider result, matching result code, matching callback amount, matching payment/order totals, and a receipt before atomically marking payment/order paid. The frontend displays success only after retrieving that verified payment status. Duplicate callbacks are safe. Definite failures can be retried without creating another order; ambiguous network outcomes stay in `INITIATING` to avoid a duplicate charge. A pending attempt can be queried through the owner-scoped reconciliation endpoint. This project does not include a background task queue, so browser polling or a later customer visit triggers reconciliation. Failed, cancelled, and expired attempts remain unpaid.
 
-For sandbox testing, configure Safaricom sandbox credentials and a publicly reachable callback URL (a local-only URL is not reachable by Daraja). Do not use production credentials in local development. Live sandbox/production transactions have not been verified by the automated test suite.
+For Safaricom Daraja sandbox setup:
+
+1. Create a Daraja developer application with the **Lipa Na M-Pesa Online** product enabled; obtain that app's consumer key/secret and the sandbox shortcode/passkey shown by the product.
+2. Set `MPESA_ENVIRONMENT=sandbox`, `CURRENCY=KES`, and `CURRENCY_SYMBOL=KSh`. Set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, and `MPESA_PASSKEY` from the sandbox application/product. Keep all secrets in the backend environment, never in `client/.env`.
+3. Expose the running backend through a public HTTPS development tunnel or deployment, then set `MPESA_CALLBACK_URL` to `https://<public-host>/api/payments/webhooks/mpesa/`. Daraja cannot call `localhost`.
+4. Restart Django and use a whole-KES order amount and a Daraja sandbox test phone number supported by the sandbox. Configure the storefront display symbol as `VITE_CURRENCY_SYMBOL=KSh`.
+5. To use live payments, Safaricom production onboarding, a production shortcode/passkey, a verified HTTPS callback, and `MPESA_ENVIRONMENT=production` are required. Do not copy sandbox credentials into production.
+
+The local configuration currently defaults to `CURRENCY=USD` with empty Daraja credentials/callback, so M-Pesa cannot be initiated until configured. Automated tests mock Daraja; no live sandbox transaction or callback delivery has been verified in this environment.
 
 ## 33. Shipping and delivery workflow
 
@@ -348,7 +356,7 @@ Django stores category, store, and product images under `MEDIA_ROOT`; product im
 
 ## 40. Automated testing
 
-Run:
+Run from `backend/`:
 
 ```powershell
 python manage.py check
@@ -356,7 +364,7 @@ python manage.py makemigrations --check --dry-run
 python manage.py test apps.accounts apps.catalog apps.commerce apps.payments
 ```
 
-The API tests cover registration/JWT/logout, customer permissions, catalogue search/filtering and ownership, cart and checkout price/stock/idempotency behavior, cancellation, coupon use, wishlist/reviews, payment callbacks, COD confirmation, and M-Pesa retry behavior. With no `DATABASE_URL`, Django's test runner uses an isolated SQLite test database. Configure PostgreSQL to run the same suite against PostgreSQL.
+The API tests cover registration/JWT/logout, customer permissions, catalogue search/filtering and ownership, cart and checkout price/stock/idempotency behavior, cancellation, coupon use, wishlist/reviews, payment callbacks and retries, phone validation/normalization, client amount tampering, payment ownership, and COD confirmation. With no `DATABASE_URL`, Django's test runner uses an isolated SQLite test database. Configure PostgreSQL to run the same suite against PostgreSQL.
 
 ## 41. Production deployment
 
@@ -372,5 +380,5 @@ Provision PostgreSQL and persistent/object media storage. Inject secrets through
 - **No public products:** the product and its store must both be active, and the store must be approved.
 - **Coupon rejected:** check active dates, usage limit, code, minimum order amount, and coupon availability.
 - **M-Pesa does not start:** use KES, whole-number amounts, a valid Kenyan phone number and configured Daraja sandbox values; inspect server logs without exposing secrets.
-- **M-Pesa callback is delayed:** ensure the callback URL is public/reachable and use payment reconciliation after callback data has arrived.
+- **M-Pesa callback is delayed:** ensure the callback URL is public/reachable; the customer payment dialog polls status and requests owner-authenticated reconciliation.
 - **Uploaded image missing:** check writable persistent `MEDIA_ROOT`, URL routing, and production media storage configuration.

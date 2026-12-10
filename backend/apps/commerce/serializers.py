@@ -8,7 +8,26 @@ from drf_spectacular.utils import extend_schema_field
 
 from apps.catalog.models import Product
 from apps.catalog.serializers import ProductSerializer
-from .models import Address, Cart, CartItem, Coupon, Fulfillment, Order, OrderItem, Review, WishlistItem
+from .models import Address, Cart, CartItem, ContactMessage, Coupon, Fulfillment, Order, OrderItem, Review, WishlistItem
+
+
+class ContactMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContactMessage
+        fields = (
+            "id", "full_name", "email", "phone_number", "subject",
+            "message", "status", "created_at",
+        )
+        read_only_fields = ("id", "status", "created_at")
+
+
+class ContactMessageStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContactMessage
+        fields = ("id", "full_name", "email", "phone_number", "subject", "message", "status", "created_at")
+        read_only_fields = (
+            "id", "full_name", "email", "phone_number", "subject", "message", "created_at",
+        )
 
 
 class AddressSerializer(serializers.ModelSerializer):

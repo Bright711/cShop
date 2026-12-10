@@ -6,7 +6,7 @@ import { api, getAllPages } from "@/services/api"
 import type { ApiProduct, SellerDashboard as SellerDashboardData } from "@/types/ecommerce"
 
 export default function StoreManageProducts() {
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$"
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"
     const [loading, setLoading] = useState(true)
     const [products, setProducts] = useState<ApiProduct[]>([])
     const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({})

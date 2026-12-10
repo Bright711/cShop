@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Address, Cart, CartItem, Coupon, Fulfillment, Order, OrderItem, Review, Wishlist, WishlistItem
+from .models import Address, Cart, CartItem, ContactMessage, Coupon, Fulfillment, Order, OrderItem, Review, Wishlist, WishlistItem
 
 
 class CartItemInline(admin.TabularInline):
@@ -41,3 +41,11 @@ admin.site.register(Review)
 admin.site.register(Wishlist)
 admin.site.register(WishlistItem)
 admin.site.register(Fulfillment)
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "email", "subject", "status", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("full_name", "email", "subject", "message")
+    readonly_fields = ("full_name", "email", "phone_number", "subject", "message", "created_at")

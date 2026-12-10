@@ -3,15 +3,14 @@ import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Link from "@/components/Link";
 import { useAppSelector } from "@/lib/hooks";
-import { useAppDispatch } from "@/lib/hooks";
-import { setUser } from "@/lib/features/auth/authSlice";
-import { logout } from "@/services/authService";
-import toast from "react-hot-toast";
+import useSignOut from "@/lib/useSignOut";
 
 const links = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/shop" },
+  { label: "Categories", href: "/shop?browse=categories" },
   { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function Navbar() {
@@ -21,18 +20,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const cartCount = useAppSelector((state) => state.cart.total);
   const user = useAppSelector((state) => state.auth.user);
-  const dispatch = useAppDispatch();
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not sign out.");
-    } finally {
-      dispatch(setUser(null));
-      navigate("/");
-    }
-  };
+  const signOut = useSignOut();
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -93,12 +81,6 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-          <Link
-            href="mailto:contact@example.com"
-            className="rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-          >
-            Contact
-          </Link>
         </div>
 
         <div className="hidden min-w-48 max-w-xs flex-1 xl:flex">{searchForm("desktop-product-search")}</div>
@@ -120,7 +102,9 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <Link href="/wishlist" className="text-sm font-medium text-slate-700">Wishlist</Link>
               <Link href="/orders" className="text-sm font-medium text-slate-700">{user.name}</Link>
-              <button type="button" onClick={() => void handleLogout()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Sign out</button>
+              {user.role === "seller" && <Link href="/store" className="text-sm font-medium text-emerald-800">Merchant dashboard</Link>}
+              {(user.role === "staff" || user.role === "admin") && <Link href="/admin" className="text-sm font-medium text-emerald-800">Admin</Link>}
+              <button type="button" onClick={() => void signOut()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Sign out</button>
             </div>
           ) : (
             <Link href="/login" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
@@ -156,13 +140,6 @@ export default function Navbar() {
                 {label}
               </Link>
             ))}
-            <Link
-              href="mailto:contact@example.com"
-              className="rounded-md px-2 py-2 text-sm font-medium text-slate-600"
-              onClick={() => setMenuOpen(false)}
-            >
-              Contact
-            </Link>
             <div className="mt-2 flex gap-2">
               <Link
                 href="/cart"
@@ -174,7 +151,9 @@ export default function Navbar() {
               {user ? (
                 <>
                   <Link href="/wishlist" onClick={() => setMenuOpen(false)} className="flex flex-1 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">Wishlist</Link>
-                  <button type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}
+                  {user.role === "seller" && <Link href="/store" onClick={() => setMenuOpen(false)} className="flex flex-1 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-emerald-800">Merchant</Link>}
+                  {(user.role === "staff" || user.role === "admin") && <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex flex-1 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-emerald-800">Admin</Link>}
+                  <button type="button" onClick={() => { setMenuOpen(false); void signOut(); }}
                     className="flex flex-1 items-center justify-center rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white">Sign out</button>
                 </>
               ) : (

@@ -9,14 +9,14 @@ import type { AdminDashboard as AdminDashboardData } from "@/types/ecommerce"
 
 export default function AdminDashboard() {
 
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || '$'
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"
 
     const [loading, setLoading] = useState(true)
     const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(null)
 
     const dashboardCardsData = [
         { title: 'Total Products', value: dashboardData?.products ?? 0, icon: ShoppingBasketIcon },
-        { title: 'Total Revenue', value: currency + (dashboardData?.revenue ?? "0.00"), icon: CircleDollarSignIcon },
+        { title: 'Total Revenue', value: `${currency} ${(dashboardData?.revenue ?? "0.00")}`, icon: CircleDollarSignIcon },
         { title: 'Total Orders', value: dashboardData?.orders ?? 0, icon: TagsIcon },
         { title: 'Total Stores', value: dashboardData?.stores ?? 0, icon: StoreIcon },
     ]

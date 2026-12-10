@@ -25,9 +25,26 @@ class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
 
     def get_permissions(self):
-        return [permissions.IsAdminUser()] if self.action in {
-            "create", "update", "partial_update", "destroy"
-        } else [permissions.AllowAny()]
+        if self.action in {"update", "partial_update", "destroy"}:
+            return [permissions.IsAdminUser()]
+        if self.action == "create":
+            return [permissions.IsAuthenticated()]
+        return [permissions.AllowAny()]
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if not user.is_staff and (
+            user.role != "seller"
+            or not Store.objects.filter(
+                owner=user,
+                status=Store.Status.APPROVED,
+                is_active=True,
+            ).exists()
+        ):
+            raise PermissionDenied(
+                "Only merchants with an approved, active store can create categories."
+            )
+        serializer.save()
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -95,7 +112,7 @@ class StoreViewSet(viewsets.ModelViewSet):
         queryset = Store.objects.select_related("owner")
         if self.request.user.is_authenticated and self.request.user.is_staff:
             return queryset
-        if self.request.user.is_authenticated and self.request.user.role == "seller":
+        if self.request.user.is_authenticated:
             return queryset.filter(
                 Q(status=Store.Status.APPROVED, is_active=True)
                 | Q(owner=self.request.user)
@@ -107,7 +124,9 @@ class StoreViewSet(viewsets.ModelViewSet):
             return [permissions.AllowAny()]
         if self.action == "create":
             return [permissions.IsAuthenticated()]
-        return [permissions.IsAdminUser()]
+        if self.action == "destroy":
+            return [permissions.IsAdminUser()]
+        return [IsAdminOrStoreOwner()]
 
     def get_serializer_class(self):
         if self.action in {"list", "retrieve"} and not (

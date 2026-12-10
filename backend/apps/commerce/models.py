@@ -224,3 +224,26 @@ class Review(models.Model):
             models.UniqueConstraint(fields=("user", "product"), name="commerce_one_review_per_customer_product"),
             models.CheckConstraint(condition=Q(rating__gte=1, rating__lte=5), name="commerce_rating_between_1_and_5"),
         ]
+
+
+class ContactMessage(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        IN_PROGRESS = "in_progress", "In progress"
+        RESOLVED = "resolved", "Resolved"
+
+    full_name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone_number = models.CharField(max_length=32, blank=True)
+    subject = models.CharField(max_length=200)
+    message = models.TextField(max_length=5000)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.NEW, db_index=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.subject} ({self.email})"

@@ -16,7 +16,7 @@ from drf_spectacular.utils import extend_schema
 from apps.catalog.models import Product, Store
 from apps.accounts.serializers import UserSerializer
 from apps.payments.models import Payment
-from .models import Address, Cart, CartItem, Coupon, Fulfillment, Order, OrderItem, Review, Wishlist, WishlistItem
+from .models import Address, Cart, CartItem, ContactMessage, Coupon, Fulfillment, Order, OrderItem, Review, Wishlist, WishlistItem
 from .serializers import (
     AddressSerializer,
     AdminDashboardSerializer,
@@ -25,6 +25,8 @@ from .serializers import (
     CartItemSerializer,
     CartSerializer,
     CheckoutSerializer,
+    ContactMessageSerializer,
+    ContactMessageStatusSerializer,
     CouponPreviewSerializer,
     CouponSerializer,
     CouponValidationRequestSerializer,
@@ -41,6 +43,26 @@ from .serializers import (
     WishlistItemSerializer,
     WishlistItemCreateRequestSerializer,
 )
+
+
+class ContactMessageCreateView(generics.CreateAPIView):
+    queryset = ContactMessage.objects.all()
+    serializer_class = ContactMessageSerializer
+    permission_classes = (permissions.AllowAny,)
+
+
+class AdminContactMessageViewSet(
+    viewsets.GenericViewSet,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+):
+    queryset = ContactMessage.objects.all()
+    serializer_class = ContactMessageStatusSerializer
+    permission_classes = (permissions.IsAdminUser,)
+    http_method_names = ("get", "patch", "head", "options")
+    ordering_fields = ("created_at", "status")
+    ordering = ("-created_at",)
 
 
 def get_cart(user, *, lock=False):

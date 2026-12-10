@@ -1,11 +1,12 @@
 import { PlusIcon, SquarePenIcon, XIcon } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import AddressModal from "./AddressModal";
 import { useAppSelector } from "@/lib/hooks";
 import type { ApiAddress, ApiOrder } from "@/types/ecommerce";
 import { api } from "@/services/api";
 import toast from "react-hot-toast";
+import MpesaPaymentDialog from "@/components/MpesaPaymentDialog";
 
 type CouponPreview = {
   code: string;
@@ -15,7 +16,7 @@ type CouponPreview = {
 
 const OrderSummary = () => {
     const navigate = useNavigate();
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh";
     const addressList = useAppSelector(state => state.address.list);
     const user = useAppSelector(state => state.auth.user);
     const cart = useAppSelector(state => state.cart);
@@ -27,6 +28,9 @@ const OrderSummary = () => {
     const [coupon, setCoupon] = useState<CouponPreview | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [changingAddress, setChangingAddress] = useState(false);
+    const [deliveryNote, setDeliveryNote] = useState("");
+    const [mpesaOrder, setMpesaOrder] = useState<ApiOrder | null>(null);
+    const idempotencyKey = useRef<string | null>(null);
 
     useEffect(() => {
         if (!selectedAddress) {
@@ -60,40 +64,30 @@ const OrderSummary = () => {
             return;
         }
         setSubmitting(true);
-        let order: ApiOrder;
+        idempotencyKey.current ??= crypto.randomUUID();
         try {
-            order = await api.post<ApiOrder>(
+            const order = await api.post<ApiOrder>(
                 "/orders/checkout/",
                 {
                     address_id: selectedAddress.id,
                     payment_method: paymentMethod,
                     coupon_code: coupon?.code || "",
+                    delivery_note: deliveryNote.trim(),
                 },
-                { "Idempotency-Key": crypto.randomUUID() },
+                { "Idempotency-Key": idempotencyKey.current },
             );
+            idempotencyKey.current = null;
+            if (paymentMethod === "MPESA") {
+                setMpesaOrder(order);
+                return;
+            }
+            toast.success(`Order ${order.order_number} placed. Payment is due on delivery.`);
+            navigate("/orders");
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Order could not be placed.");
+        } finally {
             setSubmitting(false);
-            return;
         }
-
-        if (paymentMethod === "MPESA") {
-            try {
-                await api.post("/payments/initiate/", {
-                    order_id: order.id,
-                    phone_number: selectedAddress.phone,
-                });
-                toast.success(`Order ${order.order_number} placed. Confirm the M-Pesa prompt on your phone.`);
-            } catch (error) {
-                toast.error(`Order ${order.order_number} was placed, but payment initiation failed: ${
-                    error instanceof Error ? error.message : "Please check your order status."
-                }`);
-            }
-        } else {
-            toast.success(`Order ${order.order_number} placed. Payment is due on delivery.`);
-        }
-        navigate("/orders");
-        setSubmitting(false);
     };
 
     const subtotal = Number(cart.subtotal);
@@ -118,11 +112,21 @@ const OrderSummary = () => {
             <div className='my-4 py-4 border-y border-slate-200'>
                 <p className='text-slate-500'>Delivery address</p>
                 {selectedAddress && !changingAddress ? (
-                    <div className='flex gap-2 items-center mt-2'>
-                        <p>{selectedAddress.name}, {selectedAddress.street}, {selectedAddress.city}, {selectedAddress.state} {selectedAddress.zip}</p>
-                        <button type="button" aria-label="Change delivery address" onClick={() => setChangingAddress(true)} className="shrink-0">
-                            <SquarePenIcon size={18} />
-                        </button>
+                    <div>
+                        <div className='flex gap-2 items-center mt-2'>
+                            <p>{selectedAddress.name}, {selectedAddress.street}, {selectedAddress.city}, {selectedAddress.state} {selectedAddress.zip}</p>
+                            <button type="button" aria-label="Change delivery address" onClick={() => setChangingAddress(true)} className="shrink-0">
+                                <SquarePenIcon size={18} />
+                            </button>
+                        </div>
+                        <label htmlFor="delivery-note" className="mb-4 block text-slate-600">
+                            Delivery instructions <span className="text-xs text-slate-500">(optional)</span>
+                            <textarea id="delivery-note" value={deliveryNote}
+                                onChange={(event) => setDeliveryNote(event.target.value)}
+                                maxLength={500} rows={2}
+                                placeholder="Add a note for the courier"
+                                className="mt-2 w-full resize-y rounded border border-slate-300 p-2" />
+                        </label>
                     </div>
                 ) : (
                     <div>
@@ -154,9 +158,9 @@ const OrderSummary = () => {
                         {coupon && <p>Discount:</p>}
                     </div>
                     <div className='flex flex-col gap-1 font-medium text-right'>
-                        <p>{currency}{subtotal.toFixed(2)}</p>
-                        <p>{shipping === 0 ? "Free" : `${currency}${shipping.toFixed(2)}`}</p>
-                        {coupon && <p>-{currency}{discount.toFixed(2)}</p>}
+                        <p>{currency} {subtotal.toFixed(2)}</p>
+                        <p>{shipping === 0 ? "Free" : `${currency} ${shipping.toFixed(2)}`}</p>
+                        {coupon && <p>-{currency} {discount.toFixed(2)}</p>}
                     </div>
                 </div>
                 {!coupon ? (
@@ -177,7 +181,7 @@ const OrderSummary = () => {
             </div>
             <div className='flex justify-between py-4 font-medium'>
                 <p>Total estimate:</p>
-                <p>{currency}{total.toFixed(2)}</p>
+                <p>{currency} {total.toFixed(2)}</p>
             </div>
             <p className="mb-3 text-xs text-slate-500">The server recalculates the final total, discount, shipping, and stock at checkout.</p>
             <button type="button" disabled={submitting || cart.items.length === 0 || !user}
@@ -189,6 +193,23 @@ const OrderSummary = () => {
                 <AddressModal
                     setShowAddressModal={setShowAddressModal}
                     onSaved={(address: ApiAddress) => setSelectedAddress(address)}
+                />
+            )}
+            {mpesaOrder && (
+                <MpesaPaymentDialog
+                    orderId={mpesaOrder.id}
+                    orderNumber={mpesaOrder.order_number}
+                    total={mpesaOrder.total}
+                    currency={import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"}
+                    initialPhone={selectedAddress?.phone ?? ""}
+                    onClose={() => {
+                        setMpesaOrder(null);
+                        navigate("/orders");
+                    }}
+                    onSuccess={() => {
+                        setMpesaOrder(null);
+                        navigate("/orders");
+                    }}
                 />
             )}
         </div>

@@ -11,4 +11,5 @@ class PaymentAdmin(admin.ModelAdmin):
     readonly_fields = (
         "provider_response", "transaction_id", "merchant_request_id",
         "checkout_request_id", "verified_at", "callback_received_at",
+        "transaction_at", "failure_reason",
     )

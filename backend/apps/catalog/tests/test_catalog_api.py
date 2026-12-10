@@ -73,3 +73,38 @@ class CatalogApiTests(APITestCase):
         self.assertEqual(response.status_code, 204)
         self.product.refresh_from_db()
         self.assertFalse(self.product.is_active)
+
+    def test_approved_merchant_can_create_category_with_generated_slug(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.post(
+            "/api/categories/",
+            {"name": "Phone Accessories", "description": "Covers and chargers."},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["slug"], "phone-accessories")
+
+    def test_customer_cannot_create_category(self):
+        self.client.force_authenticate(self.customer)
+        response = self.client.post(
+            "/api/categories/",
+            {"name": "Customer Category"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_store_application_requires_authentication(self):
+        self.client.force_authenticate(None)
+        response = self.client.post(
+            "/api/stores/",
+            {
+                "name": "New Shop",
+                "username": "new-shop",
+                "description": "A store application.",
+                "email": "new-shop@example.com",
+                "contact": "123456789",
+                "address": "Main Street",
+            },
+            format="json",
+        )
+        self.assertIn(response.status_code, (401, 403))

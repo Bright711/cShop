@@ -1,6 +1,6 @@
 
 import { usePathname } from "@/lib/navigation"
-import { HomeIcon, LayoutListIcon, SquarePenIcon, SquarePlusIcon } from "lucide-react"
+import { HomeIcon, LayoutListIcon, SettingsIcon, SquarePenIcon, SquarePlusIcon } from "lucide-react"
 import Image from "@/components/Image"
 import Link from "@/components/Link"
 import type { ApiStore } from "@/types/ecommerce"
@@ -14,6 +14,7 @@ const StoreSidebar = ({storeInfo}: {storeInfo: Pick<ApiStore, "logo" | "name"> |
         { name: 'Add Product', href: '/store/add-product', icon: SquarePlusIcon },
         { name: 'Manage Product', href: '/store/manage-product', icon: SquarePenIcon },
         { name: 'Orders', href: '/store/orders', icon: LayoutListIcon },
+        { name: 'Store Settings', href: '/store/settings', icon: SettingsIcon },
     ]
 
     return (

@@ -42,11 +42,23 @@ async function decodeResponse(response: Response) {
 export async function refreshAccessToken(): Promise<string | null> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
-    const response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
-      method: "POST",
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new ApiError(
+          `Unable to reach the API at ${API_BASE_URL}. Check that the backend is running and allows requests from this site.`,
+          0,
+          error,
+        );
+      }
+      throw error;
+    }
     if (!response.ok) {
       accessToken = null;
       return null;
@@ -73,12 +85,24 @@ async function send<T>(path: string, options: RequestOptions = {}, retry = true)
   headers.set("Accept", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   if (body !== undefined && !(body instanceof FormData)) headers.set("Content-Type", "application/json");
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        `Unable to reach the API at ${API_BASE_URL}. Check that the backend is running and allows requests from this site.`,
+        0,
+        error,
+      );
+    }
+    throw error;
+  }
   const isPublicAuthRequest = path.startsWith("/auth/login/")
     || path.startsWith("/auth/register/")
     || path.startsWith("/auth/token/refresh/")

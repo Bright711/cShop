@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
 
 export default function Cart() {
 
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || '$';
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh";
     
     const { items, status } = useAppSelector(state => state.cart);
     const user = useAppSelector(state => state.auth.user);
@@ -70,13 +70,13 @@ export default function Cart() {
                                             <div>
                                                         <p className="max-sm:text-sm">{item.product.name}</p>
                                                         <p className="text-xs text-slate-500">{item.product.category}</p>
-                                                        <p>{currency}{item.product.price}</p>
+                                                        <p>{currency} {item.product.price}</p>
                                             </div>
                                         </td>
                                         <td className="text-center">
                                                     <Counter productId={item.product.id} />
                                         </td>
-                                                <td className="text-center">{currency}{(item.product.price * item.quantity).toLocaleString()}</td>
+                                                <td className="text-center">{currency} {(item.product.price * item.quantity).toLocaleString()}</td>
                                         <td className="text-center max-md:hidden">
                                                     <button aria-label={`Remove ${item.product.name} from cart`} onClick={() => void handleDeleteItemFromCart(item.id)} className=" text-red-500 hover:bg-red-50 p-2.5 rounded-full active:scale-95 transition-all">
                                                 <Trash2Icon size={18} />

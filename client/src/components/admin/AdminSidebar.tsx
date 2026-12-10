@@ -1,7 +1,7 @@
 
 
 import { usePathname } from "@/lib/navigation"
-import { ClipboardListIcon, HomeIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react"
+import { ClipboardListIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react"
 import Image from "@/components/Image"
 import Link from "@/components/Link"
 import { assets } from "@/assets/assets"
@@ -15,6 +15,7 @@ const AdminSidebar = () => {
         { name: 'Stores', href: '/admin/stores', icon: StoreIcon },
         { name: 'Approve Store', href: '/admin/approve', icon: ShieldCheckIcon },
         { name: 'Orders', href: '/admin/orders', icon: ClipboardListIcon },
+        { name: 'Contact messages', href: '/admin/contact-messages', icon: MailIcon },
         { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon  },
     ]
 

@@ -7,13 +7,15 @@ import { useState } from "react";
 import RatingModal from "./RatingModal";
 import type { ApiOrder } from "@/types/ecommerce";
 import { assets } from "@/assets/assets";
+import MpesaPaymentDialog from "@/components/MpesaPaymentDialog";
 
 type RatingModalData = { orderId: string; productId: string; orderNumber: string };
 
-const OrderItem = ({ order }: { order: ApiOrder }) => {
+const OrderItem = ({ order, onPaid }: { order: ApiOrder; onPaid?: () => void }) => {
 
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || '$';
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh";
     const [ratingModal, setRatingModal] = useState<RatingModalData | null>(null);
+    const [showMpesa, setShowMpesa] = useState(false);
 
     const { ratings } = useAppSelector(state => state.rating);
 
@@ -35,7 +37,7 @@ const OrderItem = ({ order }: { order: ApiOrder }) => {
                                 </div>
                                 <div className="flex flex-col justify-center text-sm">
                                     <p className="font-medium text-slate-600 text-base">{item.product.name}</p>
-                                    <p>{currency}{item.price} Qty : {item.quantity} </p>
+                                    <p>{currency} {item.price} Qty : {item.quantity} </p>
                                     <p className="mb-1">{new Date(order.created_at).toDateString()}</p>
                                     <div>
                                         {item.productId && (ratings.find(rating => order.id === rating.orderId && item.productId === rating.productId)
@@ -53,7 +55,7 @@ const OrderItem = ({ order }: { order: ApiOrder }) => {
                     </div>
                 </td>
 
-                <td className="text-center max-md:hidden">{currency}{Number(order.total).toFixed(2)}</td>
+                <td className="text-center max-md:hidden">{currency} {Number(order.total).toFixed(2)}</td>
 
                 <td className="text-left max-md:hidden">
                     <p>{order.address.name}, {order.address.street},</p>
@@ -73,6 +75,15 @@ const OrderItem = ({ order }: { order: ApiOrder }) => {
                         <DotIcon size={10} className="scale-250" />
                         {order.status.split('_').join(' ').toLowerCase()}
                     </div>
+                    {order.paymentMethod === "MPESA" && !order.isPaid && order.status !== "CANCELLED" && (
+                        <button type="button" onClick={() => setShowMpesa(true)}
+                            className="w-full rounded-lg border border-emerald-700 px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-50">
+                            {order.payment_status === "FAILED" ? "Retry M-Pesa payment" : "Complete M-Pesa payment"}
+                        </button>
+                    )}
+                    <p className="text-center text-xs text-slate-500">
+                        Payment: {order.isPaid ? "paid" : order.payment_status.toLowerCase()}
+                    </p>
                 </td>
             </tr>
             {/* Mobile */}
@@ -87,6 +98,12 @@ const OrderItem = ({ order }: { order: ApiOrder }) => {
                             {order.status.replace(/_/g, ' ').toLowerCase()}
                         </span>
                     </div>
+                    {order.paymentMethod === "MPESA" && !order.isPaid && order.status !== "CANCELLED" && (
+                        <button type="button" onClick={() => setShowMpesa(true)}
+                            className="mt-3 w-full rounded-lg border border-emerald-700 px-3 py-2 text-sm text-emerald-800">
+                            {order.payment_status === "FAILED" ? "Retry M-Pesa payment" : "Complete M-Pesa payment"}
+                        </button>
+                    )}
                 </td>
             </tr>
             <tr>
@@ -94,6 +111,20 @@ const OrderItem = ({ order }: { order: ApiOrder }) => {
                     <div className="border-b border-slate-300 w-6/7 mx-auto" />
                 </td>
             </tr>
+            {showMpesa && (
+                <MpesaPaymentDialog
+                    orderId={order.id}
+                    orderNumber={order.order_number}
+                    total={order.total}
+                    currency={order.currency === "KES" ? "KSh" : currency}
+                    initialPhone={order.address.phone}
+                    onClose={() => setShowMpesa(false)}
+                    onSuccess={() => {
+                        setShowMpesa(false);
+                        onPaid?.();
+                    }}
+                />
+            )}
         </>
     )
 }

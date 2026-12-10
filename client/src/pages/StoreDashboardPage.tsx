@@ -7,7 +7,7 @@ import { api } from "@/services/api"
 import type { SellerDashboard as SellerDashboardData } from "@/types/ecommerce"
 
 export default function Dashboard() {
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$"
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"
     const router = useRouter()
     const [loading, setLoading] = useState(true)
     const [dashboardData, setDashboardData] = useState<SellerDashboardData | null>(null)
@@ -23,7 +23,7 @@ export default function Dashboard() {
 
     const cards = [
         { title: "Total products", value: dashboardData?.totalProducts ?? 0, icon: ShoppingBasketIcon },
-        { title: "Paid earnings", value: `${currency}${dashboardData?.totalEarnings ?? "0.00"}`, icon: CircleDollarSignIcon },
+        { title: "Paid earnings", value: `${currency} ${dashboardData?.totalEarnings ?? "0.00"}`, icon: CircleDollarSignIcon },
         { title: "Total orders", value: dashboardData?.totalOrders ?? 0, icon: TagsIcon },
         { title: "Approved reviews", value: dashboardData?.ratings.length ?? 0, icon: StarIcon },
     ]

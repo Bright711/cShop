@@ -16,6 +16,7 @@ def validate_image_size(image):
 
 
 class CategorySerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=False, allow_blank=True)
     image = serializers.ImageField(required=False, allow_null=True)
 
     class Meta:
@@ -102,6 +103,16 @@ class StoreSerializer(serializers.ModelSerializer):
         if not username:
             raise serializers.ValidationError("Enter a valid store username.")
         return username
+
+    def validate(self, attrs):
+        request = self.context.get("request")
+        if request and not request.user.is_staff and (
+            "status" in request.data or "is_active" in request.data
+        ):
+            raise serializers.ValidationError(
+                {"status": "Only administrators can change store approval or activation."}
+            )
+        return attrs
 
 
 class ProductSerializer(serializers.ModelSerializer):

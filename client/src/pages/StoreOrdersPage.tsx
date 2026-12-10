@@ -16,7 +16,7 @@ function itemName(item: ApiOrderItem) {
 }
 
 export default function StoreOrders() {
-    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$"
+    const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"
     const [fulfillments, setFulfillments] = useState<SellerFulfillment[]>([])
     const [loading, setLoading] = useState(true)
     const [updating, setUpdating] = useState<string | null>(null)

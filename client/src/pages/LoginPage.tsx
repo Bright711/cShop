@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAppDispatch } from "@/lib/hooks";
 import { setUser } from "@/lib/features/auth/authSlice";
@@ -11,6 +11,7 @@ import { login, register } from "@/services/authService";
 export default function LoginPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mode, setMode] = useState<"login" | "register" | "reset">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,12 +32,19 @@ export default function LoginPage() {
         ? await register({ name, email, password })
         : await login(email, password);
       dispatch(setUser(user));
-      await Promise.all([
+      const returnTo = (location.state as { from?: string } | null)?.from;
+      navigate(returnTo || "/", { replace: true });
+      toast.success(mode === "register" ? "Account created." : "Signed in.");
+      void Promise.all([
         dispatch(fetchCart()).unwrap(),
         dispatch(fetchAddresses()).unwrap(),
-      ]);
-      toast.success(mode === "register" ? "Account created." : "Signed in.");
-      navigate("/");
+      ]).catch((error: unknown) => {
+        toast.error(
+          error instanceof Error
+            ? `Signed in, but account data could not be loaded: ${error.message}`
+            : "Signed in, but account data could not be loaded.",
+        );
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Authentication failed.");
     } finally {

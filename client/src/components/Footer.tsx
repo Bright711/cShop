@@ -34,7 +34,7 @@ const Footer = () => {
             title: "CONTACT",
             links: [
                 { text: "+1-212-456-7890", path: 'tel:+12124567890', icon: PhoneIcon },
-                { text: "contact@example.com", path: 'mailto:contact@example.com', icon: MailIcon },
+                { text: "Contact form", path: '/contact', icon: MailIcon },
                 { text: "794 Francisco, 94102", path: 'https://maps.google.com/?q=794+Francisco+94102', icon: MapPinIcon }
             ]
         }

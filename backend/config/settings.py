@@ -3,30 +3,9 @@ from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
-from dotenv import load_dotenv
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
-
-
-
-import os
-from pathlib import Path
 from dotenv import load_dotenv
-from django.core.exceptions import ImproperlyConfigured
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-load_dotenv(BASE_DIR / ".env")
-
-SECRET_KEY = os.getenv("SECRET_KEY")
-
-DEBUG = os.getenv("DEBUG", "True").lower() == "true"
-
-if not SECRET_KEY:
-    raise ImproperlyConfigured("SECRET_KEY is missing from your .env file.")
-
-
-
-
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -128,6 +107,7 @@ CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv(
     "CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",") if origin.strip()]
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -196,8 +176,8 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in {"1", "true", "yes"}
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@example.com")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-CURRENCY = os.getenv("CURRENCY", "USD")
-CURRENCY_SYMBOL = os.getenv("CURRENCY_SYMBOL", "$")
+CURRENCY = os.getenv("CURRENCY", "KES")
+CURRENCY_SYMBOL = os.getenv("CURRENCY_SYMBOL", "KSh")
 SHIPPING_FLAT_RATE = os.getenv("SHIPPING_FLAT_RATE", "0.00")
 
 MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT", "sandbox")

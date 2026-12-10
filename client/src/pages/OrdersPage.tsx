@@ -13,6 +13,7 @@ export default function Orders() {
     const [orders, setOrders] = useState<ApiOrder[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [refreshKey, setRefreshKey] = useState(0);
 
     useEffect(() => {
         if (!user) {
@@ -35,7 +36,7 @@ export default function Orders() {
             })
             .finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
-    }, [user]);
+    }, [user, refreshKey]);
 
     if (!user) {
         return (
@@ -70,7 +71,13 @@ export default function Orders() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {orders.map((order) => <OrderItem order={order} key={order.id} />)}
+                                {orders.map((order) => (
+                                    <OrderItem
+                                        order={order}
+                                        key={order.id}
+                                        onPaid={() => setRefreshKey((current) => current + 1)}
+                                    />
+                                ))}
                             </tbody>
                         </table>
                     </div>

@@ -1,6 +1,6 @@
-# GoCart
+# cShop
 
-GoCart is a multi-vendor ecommerce application with a React/TypeScript storefront and a Django REST API. Django owns authentication, catalogue, inventory, customer data, checkout, orders, and payment status. PostgreSQL is the production database; SQLite is used only when `DATABASE_URL` is unset (for local smoke tests).
+cShop is a multi-vendor ecommerce application with a React/TypeScript storefront and a Django REST API. Django owns authentication, catalogue, inventory, customer data, checkout, orders, and payment status. PostgreSQL is the production database; SQLite is used only when `DATABASE_URL` is unset (for local smoke tests).
 
 ## Architecture
 
@@ -16,6 +16,8 @@ flowchart TD
 ```
 
 The storefront reads live products/categories, creates customer accounts, manages owner-scoped carts and addresses, checks out, follows orders, and uses seller/admin management screens. API endpoints validate every mutation and derive prices, stock, discounts, and payment state on the server. An M-Pesa payment is not considered successful until verified against Daraja.
+
+For M-Pesa checkout, customers submit delivery details, enter their M-Pesa phone number in the payment dialog, and authorize the STK Push only through Safaricom's official phone prompt. The site never asks for an M-Pesa PIN. Orders remain unpaid until the backend verifies the Daraja result and callback data. Sandbox credentials, HTTPS callback setup, environment variables, and test commands are documented in [`backend/README.md`](./backend/README.md).
 
 ## Project layout
 

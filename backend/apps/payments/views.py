@@ -1,5 +1,4 @@
 import secrets
-from datetime import timedelta
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -14,7 +13,12 @@ from rest_framework.views import APIView
 from apps.commerce.models import Order
 from .models import Payment
 from .serializers import MpesaWebhookResponseSerializer, PaymentInitiationSerializer, PaymentSerializer
-from .services import PaymentProviderError, initiate_mpesa, process_mpesa_callback
+from .services import (
+    PaymentProviderError,
+    initiate_mpesa,
+    process_mpesa_callback,
+    reconcile_mpesa_payment,
+)
 
 
 class PaymentInitiateView(APIView):
@@ -46,12 +50,15 @@ class PaymentInitiateView(APIView):
                 status__in=(Payment.Status.PENDING, Payment.Status.INITIATING),
             ).order_by("-created_at").first()
             if payment and payment.checkout_request_id:
-                return Response(PaymentSerializer(payment).data)
+                return Response(
+                    PaymentSerializer(payment).data,
+                    status=status.HTTP_202_ACCEPTED,
+                )
             if payment and payment.status == Payment.Status.INITIATING:
-                if payment.updated_at > timezone.now() - timedelta(minutes=2):
-                    return Response(PaymentSerializer(payment).data, status=status.HTTP_202_ACCEPTED)
-                payment.status = Payment.Status.FAILED
-                payment.save(update_fields=("status", "updated_at"))
+                return Response(
+                    PaymentSerializer(payment).data,
+                    status=status.HTTP_202_ACCEPTED,
+                )
             if payment is None or payment.status == Payment.Status.FAILED:
                 payment = Payment.objects.create(
                     order=order,
@@ -60,10 +67,15 @@ class PaymentInitiateView(APIView):
                     amount=order.total_amount,
                     payment_reference=secrets.token_urlsafe(24),
                     status=Payment.Status.INITIATING,
+                    phone_number=serializer.validated_data["phone_number"],
                 )
             else:
                 payment.status = Payment.Status.INITIATING
-                payment.save(update_fields=("status", "updated_at"))
+                payment.phone_number = serializer.validated_data["phone_number"]
+                payment.failure_reason = ""
+                payment.save(update_fields=(
+                    "status", "phone_number", "failure_reason", "updated_at",
+                ))
             if order.payment_status != Order.PaymentStatus.PAID:
                 order.payment_status = Order.PaymentStatus.PENDING
                 order.save(update_fields=("payment_status", "updated_at"))
@@ -75,13 +87,23 @@ class PaymentInitiateView(APIView):
                 payment = Payment.objects.select_for_update().get(pk=payment.pk)
                 order = Order.objects.select_for_update().get(pk=order.pk)
                 if payment.status != Payment.Status.SUCCEEDED:
-                    payment.status = Payment.Status.FAILED
-                    payment.save(update_fields=("status", "updated_at"))
-                    if order.payment_status != Order.PaymentStatus.PAID:
+                    payment.status = (
+                        Payment.Status.INITIATING
+                        if exc.uncertain
+                        else Payment.Status.FAILED
+                    )
+                    payment.failure_reason = str(exc)[:1000]
+                    payment.save(update_fields=("status", "failure_reason", "updated_at"))
+                    if order.payment_status != Order.PaymentStatus.PAID and not exc.uncertain:
                         order.payment_status = Order.PaymentStatus.FAILED
                         order.save(update_fields=("payment_status", "updated_at"))
             if payment.status == Payment.Status.SUCCEEDED:
                 return Response(PaymentSerializer(payment).data)
+            if exc.uncertain:
+                return Response(
+                    PaymentSerializer(payment).data,
+                    status=status.HTTP_202_ACCEPTED,
+                )
             return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
         payment.refresh_from_db()
         response_status = (
@@ -115,14 +137,12 @@ class PaymentReconcileView(APIView):
             raise ValidationError({"provider": "Only M-Pesa payments can be reconciled."})
         if payment.status == Payment.Status.SUCCEEDED:
             return Response(PaymentSerializer(payment).data)
-        if not payment.callback_received_at:
-            raise ValidationError({"detail": "No provider callback has been received yet."})
         try:
-            updated = process_mpesa_callback(payment.provider_response)
+            updated = reconcile_mpesa_payment(payment)
         except PaymentProviderError:
             return Response(
                 {"detail": "Payment verification is temporarily unavailable; status remains pending."},
-                status=status.HTTP_202_ACCEPTED,
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response(PaymentSerializer(updated or payment).data)
 

@@ -5,12 +5,14 @@ from .views import (
     AddressViewSet,
     AdminDashboardView,
     AdminCustomerViewSet,
+    AdminContactMessageViewSet,
     AdminOrderViewSet,
     AdminReviewViewSet,
     CartItemCollectionView,
     CartItemDetailView,
     CartView,
     CheckoutView,
+    ContactMessageCreateView,
     CouponViewSet,
     CouponValidationView,
     OrderCancelView,
@@ -28,10 +30,12 @@ router.register("addresses", AddressViewSet, basename="address")
 router.register("orders", OrderViewSet, basename="order")
 router.register("admin/orders", AdminOrderViewSet, basename="admin-order")
 router.register("admin/customers", AdminCustomerViewSet, basename="admin-customer")
+router.register("admin/contact-messages", AdminContactMessageViewSet, basename="admin-contact-message")
 router.register("admin/coupons", CouponViewSet, basename="admin-coupon")
 router.register("admin/reviews", AdminReviewViewSet, basename="admin-review")
 
 urlpatterns = [
+    path("contact/", ContactMessageCreateView.as_view(), name="contact-message-create"),
     path("cart/", CartView.as_view(), name="cart"),
     path("cart/items/", CartItemCollectionView.as_view(), name="cart-items"),
     path("cart/items/<uuid:item_id>/", CartItemDetailView.as_view(), name="cart-item-detail"),
