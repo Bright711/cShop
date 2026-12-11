@@ -1,4 +1,5 @@
 import ProductCard from "@/components/ProductCard";
+import Avatar from "@/components/Avatar";
 import { useParams } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { MailIcon, MapPinIcon } from "lucide-react";
@@ -56,9 +57,13 @@ export default function StoreShop() {
 
     return (
         <div className="min-h-[70vh] mx-6">
-            <div className="max-w-7xl mx-auto bg-slate-50 rounded-xl p-6 md:p-10 mt-6 flex flex-col md:flex-row items-center gap-6 shadow-xs">
-                <Image src={storeInfo.logo || "/favicon.ico"} alt={storeInfo.name}
-                    className="size-32 sm:size-38 object-cover border-2 border-slate-100 rounded-md" width={200} height={200} />
+            <div className="mx-auto mt-6 flex max-w-7xl flex-col items-center gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:flex-row md:p-10">
+                {storeInfo.logo ? (
+                    <Image src={storeInfo.logo} alt={`${storeInfo.name} logo`}
+                        className="size-32 rounded-2xl border border-slate-100 object-cover sm:size-36" width={200} height={200} />
+                ) : (
+                    <Avatar name={storeInfo.name} className="size-32 rounded-2xl text-4xl sm:size-36" />
+                )}
                 <div className="text-center md:text-left">
                     <h1 className="text-3xl font-semibold text-slate-800">{storeInfo.name}</h1>
                     <p className="text-sm text-slate-600 mt-2 max-w-lg">{storeInfo.description}</p>

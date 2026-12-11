@@ -15,10 +15,10 @@ export default function AdminDashboard() {
     const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(null)
 
     const dashboardCardsData = [
-        { title: 'Total Products', value: dashboardData?.products ?? 0, icon: ShoppingBasketIcon },
-        { title: 'Total Revenue', value: `${currency} ${(dashboardData?.revenue ?? "0.00")}`, icon: CircleDollarSignIcon },
-        { title: 'Total Orders', value: dashboardData?.orders ?? 0, icon: TagsIcon },
-        { title: 'Total Stores', value: dashboardData?.stores ?? 0, icon: StoreIcon },
+        { title: 'Total products', value: dashboardData?.products ?? 0, icon: ShoppingBasketIcon, iconStyle: "bg-emerald-50 text-emerald-700" },
+        { title: 'Total revenue', value: `${currency} ${dashboardData?.revenue ?? "0.00"}`, icon: CircleDollarSignIcon, iconStyle: "bg-green-50 text-green-700" },
+        { title: 'Total orders', value: dashboardData?.orders ?? 0, icon: TagsIcon, iconStyle: "bg-blue-50 text-blue-700" },
+        { title: 'Total stores', value: dashboardData?.stores ?? 0, icon: StoreIcon, iconStyle: "bg-amber-50 text-amber-700" },
     ]
 
     useEffect(() => {
@@ -31,28 +31,36 @@ export default function AdminDashboard() {
     if (loading) return <Loading />
 
     return (
-        <div className="text-slate-500">
-            <h1 className="text-2xl">Admin <span className="text-slate-800 font-medium">Dashboard</span></h1>
+        <div className="space-y-8 text-slate-600">
+            <header>
+                <p className="text-sm font-medium text-emerald-700">Platform overview</p>
+                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">Admin dashboard</h1>
+                <p className="mt-2 text-sm text-slate-500">A live summary of C-Shop marketplace activity.</p>
+            </header>
 
-            {/* Cards */}
-            <div className="flex flex-wrap gap-5 my-10 mt-4">
-                {
-                    dashboardCardsData.map((card, index) => (
-                        <div key={index} className="flex items-center gap-10 border border-slate-200 p-3 px-6 rounded-lg">
-                            <div className="flex flex-col gap-3 text-xs">
-                                <p>{card.title}</p>
-                                <b className="text-2xl font-medium text-slate-700">{card.value}</b>
-                            </div>
-                            <card.icon size={50} className=" w-11 h-11 p-2.5 text-slate-400 bg-slate-100 rounded-full" />
+            <section aria-label="Platform statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {dashboardCardsData.map(({ title, value, icon: Icon, iconStyle }) => (
+                    <article key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <div className="flex items-center justify-between gap-4">
+                            <p className="text-sm font-medium text-slate-500">{title}</p>
+                            <span className={`rounded-xl p-2.5 ${iconStyle}`}>
+                                <Icon aria-hidden="true" size={21} />
+                            </span>
                         </div>
-                    ))
-                }
-            </div>
+                        <p className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+                    </article>
+                ))}
+            </section>
 
-            {/* Area Chart */}
-            {dashboardData ? <OrdersAreaChart allOrders={dashboardData.allOrders} /> : (
-                <p role="status" className="mt-8 text-sm">Dashboard data is unavailable.</p>
-            )}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="mb-5">
+                    <h2 className="text-lg font-semibold text-slate-900">Orders over time</h2>
+                    <p className="mt-1 text-sm text-slate-500">Order volume from the platform dashboard data.</p>
+                </div>
+                {dashboardData ? <OrdersAreaChart allOrders={dashboardData.allOrders} /> : (
+                    <p role="status" className="text-sm">Dashboard data is unavailable.</p>
+                )}
+            </section>
         </div>
     )
 }

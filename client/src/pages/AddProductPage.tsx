@@ -109,9 +109,15 @@ export default function StoreAddProduct() {
     }
 
     return (
-        <form onSubmit={onSubmitHandler} className="mb-28 text-slate-600">
-            <h1 className="text-2xl">Add New <span className="font-medium text-slate-800">Product</span></h1>
-            <p className="mt-7">Product images (up to 4)</p>
+        <form onSubmit={onSubmitHandler} className="mb-20 space-y-6 text-slate-600">
+            <header>
+                <p className="text-sm font-medium text-emerald-700">Inventory</p>
+                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">Add a product</h1>
+                <p className="mt-2 text-sm text-slate-500">Add product details, pricing, stock and images to your store.</p>
+            </header>
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-base font-semibold text-slate-900">Product images</h2>
+            <p className="mt-1 text-sm text-slate-500">Upload up to four JPG, PNG or WebP images.</p>
             <div className="mt-4 flex flex-wrap gap-3">
                 {imageSlots.map((slot) => (
                     <label key={slot} htmlFor={`product-image-${slot}`} className="cursor-pointer">
@@ -133,36 +139,39 @@ export default function StoreAddProduct() {
                     </label>
                 ))}
             </div>
-            <label className="my-6 flex max-w-lg flex-col gap-2">
-                Name
-                <input name="name" value={productInfo.name} onChange={onChangeHandler} className="rounded border border-slate-200 p-2 px-4" required />
+            </section>
+            <section className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-base font-semibold text-slate-900">Product details</h2>
+            <label className="grid max-w-3xl gap-2 text-sm font-medium text-slate-700">
+                Product name
+                <input name="name" value={productInfo.name} onChange={onChangeHandler} placeholder="e.g. Everyday carry bag" className="w-full" required />
             </label>
-            <label className="my-6 flex max-w-lg flex-col gap-2">
+            <label className="grid max-w-3xl gap-2 text-sm font-medium text-slate-700">
                 Description
-                <textarea name="description" value={productInfo.description} onChange={onChangeHandler} rows={5} className="resize-y rounded border border-slate-200 p-2 px-4" required />
+                <textarea name="description" value={productInfo.description} onChange={onChangeHandler} rows={5} placeholder="Describe the product, its features and materials." className="w-full resize-y py-3" required />
             </label>
-            <div className="grid max-w-lg gap-4 sm:grid-cols-3">
-                <label className="flex flex-col gap-2">
-                    List price
-                    <input type="number" min="0.01" step="0.01" name="mrp" value={productInfo.mrp} onChange={onChangeHandler} className="rounded border border-slate-200 p-2" required />
+            <div className="grid max-w-4xl gap-4 sm:grid-cols-3">
+                <label className="grid gap-2 text-sm font-medium text-slate-700">
+                    List price (KSh)
+                    <input type="number" min="0.01" step="0.01" name="mrp" value={productInfo.mrp} onChange={onChangeHandler} placeholder="0.00" className="w-full" required />
                 </label>
-                <label className="flex flex-col gap-2">
-                    Sale price
-                    <input type="number" min="0.01" step="0.01" name="price" value={productInfo.price} onChange={onChangeHandler} className="rounded border border-slate-200 p-2" required />
+                <label className="grid gap-2 text-sm font-medium text-slate-700">
+                    Sale price (KSh)
+                    <input type="number" min="0.01" step="0.01" name="price" value={productInfo.price} onChange={onChangeHandler} placeholder="0.00" className="w-full" required />
                 </label>
-                <label className="flex flex-col gap-2">
+                <label className="grid gap-2 text-sm font-medium text-slate-700">
                     Stock quantity
-                    <input type="number" min="0" step="1" name="stock_quantity" value={productInfo.stock_quantity} onChange={onChangeHandler} className="rounded border border-slate-200 p-2" required />
+                    <input type="number" min="0" step="1" name="stock_quantity" value={productInfo.stock_quantity} onChange={onChangeHandler} className="w-full" required />
                 </label>
             </div>
-            <div className="my-6 max-w-lg">
-                <label className="block">
+            <div className="max-w-3xl">
+                <label className="grid gap-2 text-sm font-medium text-slate-700">
                     Category
                     <select
                         name="category_id"
                         value={productInfo.category_id}
                         onChange={(event) => setProductInfo({ ...productInfo, category_id: event.target.value })}
-                        className="mt-2 w-full rounded border border-slate-200 p-2"
+                        className="w-full"
                         required
                     >
                         <option value="">Select a category</option>
@@ -170,32 +179,33 @@ export default function StoreAddProduct() {
                     </select>
                 </label>
                 <button type="button" onClick={() => setShowCategoryForm((open) => !open)}
-                    className="mt-2 text-sm font-medium text-emerald-800 underline">
+                    className="mt-3 text-sm font-medium text-emerald-800 underline underline-offset-4">
                     {showCategoryForm ? "Cancel new category" : "Create a category"}
                 </button>
                 {showCategoryForm && (
-                    <div className="mt-3 grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+                    <div className="mt-4 grid gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
                         <p className="text-sm text-slate-600">New categories are shared across the marketplace.</p>
                         <label className="grid gap-1 text-sm">
                             Category name
                             <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)}
-                                maxLength={100} className="rounded border border-slate-300 p-2" />
+                                maxLength={100} className="w-full" />
                         </label>
                         <label className="grid gap-1 text-sm">
                             Description (optional)
                             <textarea value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)}
-                                rows={2} className="resize-y rounded border border-slate-300 p-2" />
+                                rows={2} className="w-full resize-y" />
                         </label>
                         <button type="button" onClick={() => void createCategory()}
                             disabled={creatingCategory || !categoryName.trim()}
-                            className="w-fit rounded bg-emerald-700 px-4 py-2 text-sm text-white disabled:opacity-50">
+                            className="w-fit rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50">
                             {creatingCategory ? "Creating…" : "Create and select"}
                         </button>
                     </div>
                 )}
             </div>
-            <button disabled={loading || categories.length === 0} className="mt-4 rounded bg-slate-800 px-6 py-2 text-white hover:bg-slate-900 disabled:opacity-50">
-                {loading ? "Saving..." : "Add product"}
+            </section>
+            <button disabled={loading || categories.length === 0} className="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50">
+                {loading ? "Saving product…" : "Add product"}
             </button>
         </form>
     )

@@ -150,7 +150,7 @@ JWT_COOKIE_SAMESITE = os.getenv("JWT_COOKIE_SAMESITE", "Lax")
 JWT_COOKIE_SECURE = not DEBUG
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "GoCart API",
+    "TITLE": "C-Shop API",
     "DESCRIPTION": "Multi-vendor ecommerce API.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,

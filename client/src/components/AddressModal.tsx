@@ -58,27 +58,69 @@ const AddressModal = ({ setShowAddressModal, onSaved }: {
     }
 
     return (
-        <form role="dialog" aria-modal="true" aria-labelledby="address-modal-title" onSubmit={handleSubmit} className="fixed inset-0 z-50 flex h-screen items-center justify-center bg-white/60 backdrop-blur">
-            <div className="flex flex-col gap-5 text-slate-700 w-full max-w-sm mx-6">
-                <h2 id="address-modal-title" className="text-3xl ">Add New <span className="font-semibold">Address</span></h2>
-                <input aria-label="Full name" name="name" onChange={handleAddressChange} value={address.name} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Enter your name" required />
-                <input aria-label="Email address" name="email" onChange={handleAddressChange} value={address.email} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="email" placeholder="Email address" required />
-                <input aria-label="Street address" name="street" onChange={handleAddressChange} value={address.street} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Street" required />
-                <div className="flex gap-4">
-                    <input aria-label="City" name="city" onChange={handleAddressChange} value={address.city} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="City" required />
-                    <input aria-label="State or region" name="state" onChange={handleAddressChange} value={address.state} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="State" required />
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-sm">
+            <form
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="address-modal-title"
+                onSubmit={handleSubmit}
+                className="relative my-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-8"
+            >
+                <button
+                    type="button"
+                    aria-label="Close address form"
+                    className="absolute right-4 top-4 rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                    onClick={() => setShowAddressModal(false)}
+                >
+                    <XIcon aria-hidden="true" size={20} />
+                </button>
+                <p className="text-sm font-medium text-emerald-700">Delivery details</p>
+                <h2 id="address-modal-title" className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Add a new address</h2>
+                <p className="mt-2 text-sm text-slate-500">Save a delivery address to use during checkout.</p>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700 sm:col-span-2">
+                        Full name
+                        <input autoComplete="name" name="name" onChange={handleAddressChange} value={address.name} className="w-full" type="text" placeholder="Name on the delivery" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700 sm:col-span-2">
+                        Email address
+                        <input autoComplete="email" name="email" onChange={handleAddressChange} value={address.email} className="w-full" type="email" placeholder="you@example.com" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700 sm:col-span-2">
+                        Street address
+                        <input autoComplete="street-address" name="street" onChange={handleAddressChange} value={address.street} className="w-full" type="text" placeholder="Street and building" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+                        City
+                        <input autoComplete="address-level2" name="city" onChange={handleAddressChange} value={address.city} className="w-full" type="text" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+                        County / region
+                        <input autoComplete="address-level1" name="state" onChange={handleAddressChange} value={address.state} className="w-full" type="text" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+                        Postal code
+                        <input autoComplete="postal-code" name="zip" onChange={handleAddressChange} value={address.zip} className="w-full" type="text" inputMode="numeric" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+                        Country
+                        <input autoComplete="country-name" name="country" onChange={handleAddressChange} value={address.country} className="w-full" type="text" required />
+                    </label>
+                    <label className="grid gap-1.5 text-sm font-medium text-slate-700 sm:col-span-2">
+                        Phone number
+                        <input autoComplete="tel" name="phone" onChange={handleAddressChange} value={address.phone} className="w-full" type="tel" required />
+                    </label>
                 </div>
-                <div className="flex gap-4">
-                    <input aria-label="Postal code" name="zip" onChange={handleAddressChange} value={address.zip} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" inputMode="numeric" autoComplete="postal-code" placeholder="Postal code" required />
-                    <input aria-label="Country" name="country" onChange={handleAddressChange} value={address.country} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Country" required />
+                <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" onClick={() => setShowAddressModal(false)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
+                        Cancel
+                    </button>
+                    <button disabled={saving} className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
+                        {saving ? "Saving address…" : "Save address"}
+                    </button>
                 </div>
-                <input aria-label="Phone number" name="phone" onChange={handleAddressChange} value={address.phone} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="tel" autoComplete="tel" placeholder="Phone" required />
-                <button disabled={saving} className="bg-slate-800 text-white text-sm font-medium py-2.5 rounded-md hover:bg-slate-900 active:scale-95 transition-all disabled:opacity-50">{saving ? "SAVING…" : "SAVE ADDRESS"}</button>
-            </div>
-            <button type="button" aria-label="Close address form" className="absolute right-5 top-5 rounded p-2 text-slate-500 hover:text-slate-700" onClick={() => setShowAddressModal(false)}>
-                <XIcon aria-hidden="true" size={24} />
-            </button>
-        </form>
+            </form>
+        </div>
     )
 }
 

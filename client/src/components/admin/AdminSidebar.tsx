@@ -1,44 +1,51 @@
+import { ClipboardListIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react";
+import { usePathname } from "@/lib/navigation";
+import Avatar from "@/components/Avatar";
+import Link from "@/components/Link";
+import { useAppSelector } from "@/lib/hooks";
 
+const sidebarLinks = [
+  { name: "Overview", href: "/admin", icon: HomeIcon },
+  { name: "Stores", href: "/admin/stores", icon: StoreIcon },
+  { name: "Store approvals", href: "/admin/approve", icon: ShieldCheckIcon },
+  { name: "Orders", href: "/admin/orders", icon: ClipboardListIcon },
+  { name: "Contact messages", href: "/admin/contact-messages", icon: MailIcon },
+  { name: "Coupons", href: "/admin/coupons", icon: TicketPercentIcon },
+];
 
-import { usePathname } from "@/lib/navigation"
-import { ClipboardListIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react"
-import Image from "@/components/Image"
-import Link from "@/components/Link"
-import { assets } from "@/assets/assets"
+export default function AdminSidebar() {
+  const pathname = usePathname();
+  const user = useAppSelector((state) => state.auth.user);
 
-const AdminSidebar = () => {
-
-    const pathname = usePathname()
-
-    const sidebarLinks = [
-        { name: 'Dashboard', href: '/admin', icon: HomeIcon },
-        { name: 'Stores', href: '/admin/stores', icon: StoreIcon },
-        { name: 'Approve Store', href: '/admin/approve', icon: ShieldCheckIcon },
-        { name: 'Orders', href: '/admin/orders', icon: ClipboardListIcon },
-        { name: 'Contact messages', href: '/admin/contact-messages', icon: MailIcon },
-        { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon  },
-    ]
-
-    return (
-        <div className="inline-flex h-full flex-col gap-5 border-r border-slate-200 sm:min-w-60">
-            <div className="flex flex-col gap-3 justify-center items-center pt-8 max-sm:hidden">
-                <Image className="w-14 h-14 rounded-full" src={assets.gs_logo} alt="" width={80} height={80} />
-                <p className="text-slate-700">Hi, GreatStack</p>
-            </div>
-
-            <div className="max-sm:mt-6">
-                {
-                    sidebarLinks.map((link, index) => (
-                        <Link key={index} href={link.href} aria-label={link.name} aria-current={pathname === link.href ? "page" : undefined} className={`relative flex items-center gap-3 text-slate-500 hover:bg-slate-50 p-2.5 transition focus-visible:z-10 ${pathname === link.href && 'bg-slate-100 sm:text-slate-600'}`}>
-                            <link.icon size={18} className="sm:ml-5" />
-                            <p className="max-sm:hidden">{link.name}</p>
-                            {pathname === link.href && <span className="absolute bg-green-500 right-0 top-1.5 bottom-1.5 w-1 sm:w-1.5 rounded-l"></span>}
-                        </Link>
-                    ))
-                }
-            </div>
+  return (
+    <aside className="shrink-0 border-b border-slate-200 bg-white sm:min-h-full sm:w-64 sm:border-b-0 sm:border-r">
+      <div className="hidden items-center gap-3 border-b border-slate-100 px-5 py-6 sm:flex">
+        <Avatar name={user?.name || "Administrator"} className="size-11 text-sm" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-slate-900">{user?.name || "Administrator"}</p>
+          <p className="text-xs text-slate-500">Administrator</p>
         </div>
-    )
+      </div>
+      <nav aria-label="Administrator navigation" className="flex gap-1 overflow-x-auto p-2 sm:flex-col sm:gap-1 sm:overflow-visible sm:p-3">
+        {sidebarLinks.map(({ name, href, icon: Icon }) => {
+          const active = pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition sm:w-full ${
+                active
+                  ? "bg-emerald-50 text-emerald-800"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <Icon aria-hidden="true" size={18} />
+              <span>{name}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
+  );
 }
-
-export default AdminSidebar

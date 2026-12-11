@@ -1,8 +1,8 @@
-# GoCart Django Backend
+# C-Shop Django Backend
 
 ## 1. Ecommerce project overview
 
-GoCart is a multi-vendor ecommerce application. The React storefront calls this Django REST API for accounts, catalogue data, inventory, addresses, carts, orders, seller/admin workflows, and payment status. The backend recalculates prices and totals from persisted records; frontend totals are estimates only.
+C-Shop is a multi-vendor ecommerce application. The React storefront calls this Django REST API for accounts, catalogue data, inventory, addresses, carts, orders, seller/admin workflows, and payment status. The backend recalculates prices and totals from persisted records; frontend totals are estimates only.
 
 ## 2. Technology stack
 
@@ -148,14 +148,14 @@ The command creates a conspicuously named demo store and products, and the demo 
 3. Create a database and least-privilege application role (run in `psql` as a database administrator):
 
    ```sql
-   CREATE ROLE gocart LOGIN PASSWORD 'replace-with-a-local-secret';
-   CREATE DATABASE gocart OWNER gocart;
+   CREATE ROLE cshop LOGIN PASSWORD 'replace-with-a-local-secret';
+   CREATE DATABASE cshop OWNER cshop;
    ```
 
 4. Set `DATABASE_URL` in `backend/.env`, for example:
 
    ```text
-   DATABASE_URL=postgresql://gocart:replace-with-a-local-secret@127.0.0.1:5432/gocart
+   DATABASE_URL=postgresql://cshop:replace-with-a-local-secret@127.0.0.1:5432/cshop
    ```
 
 5. Set a unique secret key and development origins. `.env.example` contains placeholders, not real provider credentials. Important settings include:

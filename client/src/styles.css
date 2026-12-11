@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+    --color-emerald-50: #e8f5ef;
+    --color-emerald-100: #d3eee2;
+    --color-emerald-600: #15966b;
+    --color-emerald-700: #15966b;
+    --color-emerald-800: #107653;
+    --color-green-200: #e8f5ef;
+    --color-green-300: #d3eee2;
+    --color-green-500: #15966b;
+    --color-green-600: #15966b;
+    --color-green-700: #107653;
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer components {
     @keyframes marqueeScroll {
         0% {
@@ -12,24 +26,45 @@
 }
 
 @layer base {
+    :root {
+        color-scheme: light;
+        --brand-primary: #15966b;
+        --brand-dark: #107653;
+        --brand-light: #e8f5ef;
+        --text-primary: #222222;
+        --text-secondary: #6b7280;
+        --border-default: #e5e7eb;
+    }
+
     button {
         cursor: pointer;
     }
 
     body {
-        font-family: "Outfit", sans-serif;
+        font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
-        color: #0f172a;
+        color: var(--text-primary);
         background: #fff;
     }
 
     :where(a, button, input, select, textarea):focus-visible {
-        outline: 2px solid #047857;
+        outline: 2px solid var(--brand-primary);
         outline-offset: 2px;
     }
 
     :where(input, select, textarea) {
         min-height: 2.75rem;
+        border-radius: 0.625rem;
+        border-color: var(--border-default);
+        color: var(--text-primary);
+    }
+
+    :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+        background-color: #fff;
+    }
+
+    :where(input, select, textarea)::placeholder {
+        color: var(--text-secondary);
     }
 
     :where(button, input, select, textarea):disabled {

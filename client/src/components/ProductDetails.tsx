@@ -8,7 +8,6 @@ import Image from "@/components/Image";
 import Counter from "./Counter";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import type { ApiProduct } from "@/types/ecommerce";
-import { assets } from "@/assets/assets";
 import toast from "react-hot-toast";
 import { api } from "@/services/api";
 
@@ -22,11 +21,11 @@ const ProductDetails = ({ product }: { product: ApiProduct }) => {
 
     const router = useRouter()
 
-    const [mainImage, setMainImage] = useState(product.images[0] || assets.product_img1);
+    const [mainImage, setMainImage] = useState(product.images[0] || "");
     const [wishlistItemId, setWishlistItemId] = useState<string | null>(null);
 
     useEffect(() => {
-        setMainImage(product.images[0] || assets.product_img1);
+        setMainImage(product.images[0] || "");
     }, [product.id, product.images]);
 
     const addToCartHandler = async () => {
@@ -89,14 +88,14 @@ const ProductDetails = ({ product }: { product: ApiProduct }) => {
         <div className="flex max-lg:flex-col gap-12">
             <div className="flex max-sm:flex-col-reverse gap-3">
                 <div className="flex sm:flex-col gap-3">
-                    {(product.images.length ? product.images : [assets.product_img1]).map((image, index) => (
+                    {product.images.map((image, index) => (
                         <button key={index} type="button" onClick={() => setMainImage(image)} className="bg-slate-100 flex items-center justify-center size-26 rounded-lg group cursor-pointer">
                             <Image src={image} className="group-hover:scale-103 group-active:scale-95 transition" alt="" width={45} height={45} />
                         </button>
                     ))}
                 </div>
                 <div className="flex justify-center items-center h-100 sm:size-113 bg-slate-100 rounded-lg ">
-                    <Image src={mainImage} alt="" width={250} height={250} />
+                    <Image src={mainImage} alt={`${product.name} product image`} width={250} height={250} />
                 </div>
             </div>
             <div className="flex-1">

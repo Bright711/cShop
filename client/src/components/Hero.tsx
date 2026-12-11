@@ -1,52 +1,64 @@
+import { ArrowRight, BadgeCheck, Layers3, ShoppingBag } from "lucide-react";
+import CategoriesMarquee from "./CategoriesMarquee";
+import Link from "@/components/Link";
 
-import { assets } from '@/assets/assets'
-import { ArrowRightIcon } from 'lucide-react'
-import Image from '@/components/Image'
-import React from 'react'
-import CategoriesMarquee from './CategoriesMarquee'
-import Link from "@/components/Link"
-
-const Hero = () => {
-
-    return (
-        <div className='mx-6'>
-            <div className='flex max-xl:flex-col gap-8 max-w-7xl mx-auto my-10'>
-                <div className='relative flex-1 flex flex-col bg-green-200 rounded-3xl xl:min-h-100 group'>
-                    <div className='p-5 sm:p-16'>
-                        <div className='inline-flex items-center gap-3 bg-green-300 text-green-700 px-4 py-2 rounded-full text-xs sm:text-sm'>
-                            Marketplace for everyday finds
-                        </div>
-                        <h2 className='text-3xl sm:text-5xl leading-[1.2] my-3 font-medium bg-gradient-to-r from-slate-600 to-[#A0FF74] bg-clip-text text-transparent max-w-xs  sm:max-w-md'>
-                            Gadgets you'll love. Prices you'll trust.
-                        </h2>
-                        <div className='text-slate-800 text-sm font-medium mt-4 sm:mt-8'>
-                            <p>Explore picks from independent stores.</p>
-                        </div>
-                        <Link href="/shop" className='mt-4 inline-flex rounded-md bg-slate-900 px-7 py-2.5 text-sm text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:mt-10 sm:px-12 sm:py-5'>Explore products</Link>
-                    </div>
-                    <Image className='sm:absolute bottom-0 right-0 md:right-10 w-full sm:max-w-sm' src={assets.hero_model_img} alt="" />
-                </div>
-                <div className='flex flex-col md:flex-row xl:flex-col gap-5 w-full xl:max-w-sm text-sm text-slate-600'>
-                    <Link href="/shop?featured=true" className='flex-1 flex items-center justify-between w-full bg-orange-200 rounded-3xl p-6 px-8 group'>
-                        <div>
-                            <p className='text-3xl font-medium bg-gradient-to-r from-slate-800 to-[#FFAD51] bg-clip-text text-transparent max-w-40'>Featured picks</p>
-                            <p className='flex items-center gap-1 mt-4'>Explore featured <ArrowRightIcon className='group-hover:ml-2 transition-all' size={18} /> </p>
-                        </div>
-                        <Image className='w-35' src={assets.hero_product_img1} alt="" />
-                    </Link>
-                    <Link href="/shop" className='flex-1 flex items-center justify-between w-full bg-blue-200 rounded-3xl p-6 px-8 group'>
-                        <div>
-                            <p className='text-3xl font-medium bg-gradient-to-r from-slate-800 to-[#78B2FF] bg-clip-text text-transparent max-w-40'>Browse products</p>
-                            <p className='flex items-center gap-1 mt-4'>View all <ArrowRightIcon className='group-hover:ml-2 transition-all' size={18} /> </p>
-                        </div>
-                        <Image className='w-35' src={assets.hero_product_img2} alt="" />
-                    </Link>
-                </div>
-            </div>
-            <CategoriesMarquee />
+export default function Hero() {
+  return (
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="my-8 grid gap-5 lg:grid-cols-[1.4fr_0.8fr]">
+        <div className="relative overflow-hidden rounded-3xl bg-emerald-50 px-6 py-10 sm:px-10 sm:py-14 lg:min-h-[380px] lg:px-14">
+          <div aria-hidden="true" className="absolute -right-20 -top-24 size-80 rounded-full border-[36px] border-white/60" />
+          <div aria-hidden="true" className="absolute -bottom-28 right-24 size-56 rounded-full bg-emerald-100/70" />
+          <div className="relative max-w-xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm">
+              <BadgeCheck aria-hidden="true" size={17} /> Shop independent
+            </span>
+            <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl">
+              Good finds from stores you can trust.
+            </h1>
+            <p className="mt-4 max-w-lg text-base leading-7 text-slate-600">
+              Explore products from independent C-Shop merchants and find your next everyday favourite.
+            </p>
+            <Link
+              href="/shop"
+              className="mt-8 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-emerald-800"
+            >
+              Explore products <ArrowRight aria-hidden="true" size={18} />
+            </Link>
+          </div>
+          <ShoppingBag aria-hidden="true" className="absolute bottom-8 right-8 hidden size-24 text-emerald-700/15 sm:block lg:bottom-12 lg:right-12 lg:size-32" />
         </div>
 
-    )
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+          <Link
+            href="/shop?featured=true"
+            className="group flex min-h-40 items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-emerald-200 hover:shadow-md"
+          >
+            <div>
+              <p className="text-sm font-medium text-emerald-700">Handpicked for you</p>
+              <h2 className="mt-2 text-2xl font-semibold text-slate-900">Featured products</h2>
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-slate-600 group-hover:text-emerald-800">
+                See what’s popular <ArrowRight aria-hidden="true" size={16} className="transition group-hover:translate-x-1" />
+              </span>
+            </div>
+            <BadgeCheck aria-hidden="true" className="size-12 shrink-0 text-emerald-100 group-hover:text-emerald-200" />
+          </Link>
+          <Link
+            href="/shop?browse=categories"
+            className="group flex min-h-40 items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white transition hover:bg-slate-800"
+          >
+            <div>
+              <p className="text-sm font-medium text-emerald-300">Find your next favourite</p>
+              <h2 className="mt-2 text-2xl font-semibold">Browse categories</h2>
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-slate-300 group-hover:text-white">
+                Explore the marketplace <ArrowRight aria-hidden="true" size={16} className="transition group-hover:translate-x-1" />
+              </span>
+            </div>
+            <Layers3 aria-hidden="true" className="size-12 shrink-0 text-white/20 group-hover:text-white/40" />
+          </Link>
+        </div>
+      </div>
+      <CategoriesMarquee />
+    </section>
+  );
 }
-
-export default Hero

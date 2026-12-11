@@ -1,6 +1,6 @@
-﻿# GoCart
+﻿# C-Shop
 
-An open-source multi-vendor e-commerce platform built with React, TypeScript, and Tailwind CSS.
+A multi-vendor ecommerce platform built with React, TypeScript, Tailwind CSS, and a Django REST API.
 
 ## Features
 

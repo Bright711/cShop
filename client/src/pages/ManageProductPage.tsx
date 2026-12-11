@@ -80,14 +80,18 @@ export default function StoreManageProducts() {
     if (loading) return <Loading />
 
     return (
-        <section>
-            <h1 className="mb-5 text-2xl text-slate-600">Manage <span className="font-medium text-slate-800">Products</span></h1>
+        <section className="mb-20 space-y-6">
+            <header>
+                <p className="text-sm font-medium text-emerald-700">Inventory</p>
+                <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">Manage products</h1>
+                <p className="mt-2 text-sm text-slate-500">Update stock, visibility and product images for your store.</p>
+            </header>
             {products.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-500">You have not added any products yet.</p>
+                <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">You have not added any products yet.</p>
             ) : (
-                <div className="max-w-5xl overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full min-w-[820px] bg-white text-left text-sm">
-                        <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-600">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <table className="w-full min-w-[820px] text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                             <tr>
                                 <th className="px-4 py-3">Product</th>
                                 <th className="px-4 py-3">Category</th>
@@ -99,10 +103,10 @@ export default function StoreManageProducts() {
                         </thead>
                         <tbody>
                             {products.map((product) => (
-                                <tr key={product.id} className="border-t border-slate-100">
+                                <tr key={product.id} className="border-t border-slate-100 transition-colors hover:bg-slate-50/70">
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
-                                            <Image width={48} height={48} className="h-12 w-12 rounded object-cover" src={product.images[0]} alt={product.name} />
+                                            <Image width={48} height={48} className="h-12 w-12 rounded-lg border border-slate-100 object-cover" src={product.images[0]} alt={product.name} />
                                             <span className="font-medium text-slate-800">{product.name}</span>
                                         </div>
                                     </td>
@@ -124,12 +128,12 @@ export default function StoreManageProducts() {
                                                 }
                                             }}
                                             disabled={updating === product.id}
-                                            className="w-24 rounded border border-slate-200 p-1.5"
+                                            className="w-24"
                                         />
                                     </td>
                                     <td className="px-4 py-3">
-                                        <label className="cursor-pointer rounded border border-slate-300 px-2 py-1.5 hover:bg-slate-50">
-                                            {uploadingImage === product.id ? "Uploading..." : "Add image"}
+                                        <label className="cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50">
+                                            {uploadingImage === product.id ? "Uploading…" : "Add image"}
                                             <input
                                                 type="file"
                                                 accept="image/jpeg,image/png,image/webp"

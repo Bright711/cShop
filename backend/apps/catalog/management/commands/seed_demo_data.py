@@ -32,7 +32,7 @@ class Command(BaseCommand):
         owner, _ = user_model.objects.get_or_create(
             email="demo-store@example.invalid",
             defaults={
-                "first_name": "GoCart",
+                "first_name": "C-Shop",
                 "last_name": "Demo Store",
                 "role": user_model.Role.SELLER,
             },
@@ -43,8 +43,8 @@ class Command(BaseCommand):
         store, _ = Store.objects.get_or_create(
             owner=owner,
             defaults={
-                "name": "GoCart Demo Store",
-                "username": "gocart-demo",
+                "name": "C-Shop Demo Store",
+                "username": "cshop-demo",
                 "description": "Development sample catalogue. Replace before launch.",
                 "email": owner.email,
                 "status": Store.Status.APPROVED,
@@ -64,7 +64,7 @@ class Command(BaseCommand):
                     "category": category,
                     "name": name,
                     "slug": name.lower().replace(" ", "-"),
-                    "description": f"{name}, available from the local GoCart demo catalogue.",
+                    "description": f"{name}, available from the local C-Shop demo catalogue.",
                     "mrp": Decimal(mrp),
                     "price": Decimal(price),
                     "stock_quantity": 20,

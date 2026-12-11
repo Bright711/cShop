@@ -182,7 +182,7 @@ class PasswordResetRequestView(APIView):
                 f"?uid={uid}&token={token}"
             )
             send_mail(
-                "Reset your GoCart password",
+                "Reset your C-Shop password",
                 f"Use this link to reset your password: {reset_url}\n"
                 "If you did not request this, you can ignore this email.",
                 settings.DEFAULT_FROM_EMAIL,

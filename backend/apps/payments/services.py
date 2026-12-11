@@ -117,7 +117,7 @@ def initiate_mpesa(payment, phone_number):
         "PhoneNumber": phone,
         "CallBackURL": settings.MPESA_CALLBACK_URL,
         "AccountReference": payment.payment_reference,
-        "TransactionDesc": f"GoCart order {payment.order.order_number}",
+        "TransactionDesc": f"C-Shop order {payment.order.order_number}",
     }
     data = _post_json("/mpesa/stkpush/v1/processrequest", payload)
     if str(data.get("ResponseCode")) != "0":

@@ -6,7 +6,6 @@ import Rating from "./Rating";
 import { useState } from "react";
 import RatingModal from "./RatingModal";
 import type { ApiOrder } from "@/types/ecommerce";
-import { assets } from "@/assets/assets";
 import MpesaPaymentDialog from "@/components/MpesaPaymentDialog";
 
 type RatingModalData = { orderId: string; productId: string; orderNumber: string };
@@ -29,7 +28,7 @@ const OrderItem = ({ order, onPaid }: { order: ApiOrder; onPaid?: () => void }) 
                                 <div className="w-20 aspect-square bg-slate-100 flex items-center justify-center rounded-md">
                                     <Image
                                         className="h-14 w-auto"
-                                        src={item.product.images[0] || assets.product_img1}
+                                        src={item.product.images[0]}
                                         alt={item.product_name}
                                         width={50}
                                         height={50}

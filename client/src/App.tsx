@@ -20,6 +20,7 @@ const AdminStoresPage = lazy(() => import("@/pages/AdminStoresPage"));
 const CartPage = lazy(() => import("@/pages/CartPage"));
 const CreateStorePage = lazy(() => import("@/pages/CreateStorePage"));
 const ContactPage = lazy(() => import("@/pages/ContactPage"));
+const CustomerAccountPage = lazy(() => import("@/pages/CustomerAccountPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const LoadingPage = lazy(() => import("@/pages/LoadingPage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
@@ -29,6 +30,7 @@ const OrdersPage = lazy(() => import("@/pages/OrdersPage"));
 const PrivacyPage = lazy(() => import("@/pages/PrivacyPage"));
 const PricingPage = lazy(() => import("@/pages/PricingPage"));
 const ProductPage = lazy(() => import("@/pages/ProductPage"));
+const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
 const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage"));
 const WishlistPage = lazy(() => import("@/pages/WishlistPage"));
 const ShopPage = lazy(() => import("@/pages/ShopPage"));
@@ -75,6 +77,10 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
+          <Route element={<RequireRole roles={["customer", "seller", "staff", "admin"]} />}>
+            <Route path="account" element={<CustomerAccountPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
           <Route path="cart" element={<CartPage />} />
           <Route element={<RequireRole roles={["customer", "seller"]} />}>
             <Route path="create-store" element={<CreateStorePage />} />

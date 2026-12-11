@@ -1,10 +1,10 @@
 
 import { ArrowRight, StarIcon } from "lucide-react"
 import Image from "@/components/Image"
+import Avatar from "@/components/Avatar"
 import Link from "@/components/Link"
 import { useState } from "react"
 import type { ApiProduct } from "@/types/ecommerce";
-import { assets } from "@/assets/assets";
 
 const ProductDescription = ({ product }: { product: ApiProduct }) => {
 
@@ -33,7 +33,7 @@ const ProductDescription = ({ product }: { product: ApiProduct }) => {
                     {product.rating.length === 0 && <p>No approved reviews yet.</p>}
                     {product.rating.map((item,index) => (
                         <div key={index} className="flex gap-5 mb-10">
-                            <Image src={item.user.image || assets.profile_pic1} alt="" className="size-10 rounded-full" width={100} height={100} />
+                            <Avatar name={item.user.name || "Customer"} className="size-10 text-sm" />
                             <div>
                                 <div className="flex items-center" >
                                     {Array(5).fill('').map((_, index) => (
@@ -51,7 +51,7 @@ const ProductDescription = ({ product }: { product: ApiProduct }) => {
 
             {/* Store Page */}
             <div className="flex gap-3 mt-14">
-                <Image src={product.store.logo || assets.gs_logo} alt="" className="size-11 rounded-full ring ring-slate-400" width={100} height={100} />
+                <Image src={product.store.logo} alt={`${product.store.name} logo`} className="size-11 rounded-full object-cover ring-1 ring-slate-200" width={100} height={100} />
                 <div>
                     <p className="font-medium text-slate-600">Product by {product.store.name}</p>
                     <Link href={`/shop/${product.store.username}`} className="flex items-center gap-1.5 text-green-500"> view store <ArrowRight size={14} /></Link>
