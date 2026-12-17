@@ -10,6 +10,7 @@ const imageSlots = [0, 1, 2, 3] as const
 type ProductForm = {
     name: string
     description: string
+    condition: "new" | "used"
     mrp: string
     price: string
     category_id: string
@@ -19,6 +20,7 @@ type ProductForm = {
 const emptyProduct: ProductForm = {
     name: "",
     description: "",
+    condition: "new",
     mrp: "",
     price: "",
     category_id: "",
@@ -48,7 +50,7 @@ export default function StoreAddProduct() {
         return () => previews.forEach((preview) => { if (preview) URL.revokeObjectURL(preview) })
     }, [images])
 
-    const onChangeHandler = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const onChangeHandler = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         setProductInfo((current) => ({ ...current, [event.target.name]: event.target.value }))
     }
 
@@ -150,6 +152,18 @@ export default function StoreAddProduct() {
                 Description
                 <textarea name="description" value={productInfo.description} onChange={onChangeHandler} rows={5} placeholder="Describe the product, its features and materials." className="w-full resize-y py-3" required />
             </label>
+            <label className="grid max-w-xs gap-2 text-sm font-medium text-slate-700">
+                Product condition
+                <select name="condition" value={productInfo.condition} onChange={(event) => {
+                    setProductInfo((current) => ({
+                        ...current,
+                        condition: event.target.value === "used" ? "used" : "new",
+                    }))
+                }} className="w-full" required>
+                    <option value="new">New</option>
+                    <option value="used">Used</option>
+                </select>
+            </label>
             <div className="grid max-w-4xl gap-4 sm:grid-cols-3">
                 <label className="grid gap-2 text-sm font-medium text-slate-700">
                     List price (KSh)
@@ -184,7 +198,7 @@ export default function StoreAddProduct() {
                 </button>
                 {showCategoryForm && (
                     <div className="mt-4 grid gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
-                        <p className="text-sm text-slate-600">New categories are shared across the marketplace.</p>
+                        <p className="text-sm text-slate-600">New categories are only available to your store.</p>
                         <label className="grid gap-1 text-sm">
                             Category name
                             <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)}

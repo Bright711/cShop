@@ -76,6 +76,7 @@ export type SellerDashboard = {
   storeUsername: string;
   totalProducts: number;
   totalEarnings: string;
+  cashOnDeliveryDue: string;
   totalOrders: number;
   ratings: SellerReview[];
 };
@@ -93,6 +94,7 @@ export type ApiProduct = {
   name: string;
   slug: string;
   description: string;
+  condition: "new" | "used";
   sku: string;
   mrp: number;
   price: number;

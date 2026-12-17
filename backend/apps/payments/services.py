@@ -2,6 +2,7 @@ import base64
 import re
 from datetime import datetime
 from decimal import Decimal
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import requests
@@ -76,10 +77,28 @@ def _post_json(path, payload):
         data = response.json()
     except (requests.RequestException, ValueError) as exc:
         uncertain = path.endswith("/mpesa/stkpush/v1/processrequest")
+        message = "The M-Pesa request could not be completed."
         if isinstance(exc, requests.HTTPError) and exc.response is not None:
             uncertain = uncertain and exc.response.status_code >= 500
+            try:
+                details = exc.response.json()
+            except ValueError:
+                details = {}
+            if isinstance(details, dict):
+                provider_message = next(
+                    (
+                        details[key]
+                        for key in ("errorMessage", "ResponseDescription", "error_description")
+                        if isinstance(details.get(key), str) and details[key].strip()
+                    ),
+                    None,
+                )
+                if provider_message:
+                    message = f"M-Pesa rejected the request: {provider_message[:300]}"
+                else:
+                    message = f"M-Pesa returned HTTP {exc.response.status_code}."
         raise PaymentProviderError(
-            "The M-Pesa request could not be completed.",
+            message,
             uncertain=uncertain,
         ) from exc
     if not isinstance(data, dict):
@@ -101,6 +120,12 @@ def initiate_mpesa(payment, phone_number):
         raise PaymentProviderError("M-Pesa shortcode, passkey, and callback URL must be configured.")
     if not settings.DEBUG and not settings.MPESA_CALLBACK_URL.startswith("https://"):
         raise PaymentProviderError("Production M-Pesa callbacks must use HTTPS.")
+    callback_host = urlparse(settings.MPESA_CALLBACK_URL).hostname
+    provider_host = urlparse(_base_url()).hostname
+    if callback_host and callback_host.lower() == provider_host:
+        raise PaymentProviderError(
+            "MPESA_CALLBACK_URL must point to your public backend callback endpoint, not the Safaricom API host."
+        )
     if payment.amount != payment.amount.to_integral_value() or payment.amount < 1:
         raise PaymentProviderError("M-Pesa requires a whole-number amount of at least KES 1.")
 
@@ -116,8 +141,8 @@ def initiate_mpesa(payment, phone_number):
         "PartyB": settings.MPESA_SHORTCODE,
         "PhoneNumber": phone,
         "CallBackURL": settings.MPESA_CALLBACK_URL,
-        "AccountReference": payment.payment_reference,
-        "TransactionDesc": f"C-Shop order {payment.order.order_number}",
+        "AccountReference": payment.id.hex[:12].upper(),
+        "TransactionDesc": "C-Shop Order",
     }
     data = _post_json("/mpesa/stkpush/v1/processrequest", payload)
     if str(data.get("ResponseCode")) != "0":

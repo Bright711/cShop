@@ -21,7 +21,12 @@ const ProductCard = ({ product }: { product: ApiProduct }) => {
             </div>
             <div className='flex justify-between gap-3 text-sm text-slate-800 pt-2 max-w-60'>
                 <div>
-                    <p>{product.name}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p>{product.name}</p>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${product.condition === "used" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                            {product.condition === "used" ? "Used" : "New"}
+                        </span>
+                    </div>
                     <div className='flex'>
                         {Array(5).fill('').map((_, index) => (
                             <StarIcon key={index} size={14} className='text-transparent mt-0.5' fill={rating >= index + 1 ? "#00C950" : "#D1D5DB"} />

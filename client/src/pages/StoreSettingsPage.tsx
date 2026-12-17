@@ -1,14 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react"
 import toast from "react-hot-toast"
 import Loading from "@/components/Loading"
-import { api, getAllPages } from "@/services/api"
-import { useAppSelector } from "@/lib/hooks"
+import { api } from "@/services/api"
 import type { ManagedStore } from "@/types/ecommerce"
 
 type SettingsForm = Pick<ManagedStore, "name" | "username" | "description" | "address" | "email" | "contact">
 
 export default function StoreSettingsPage() {
-    const user = useAppSelector((state) => state.auth.user)
     const [store, setStore] = useState<ManagedStore | null>(null)
     const [form, setForm] = useState<SettingsForm | null>(null)
     const [logo, setLogo] = useState<File | null>(null)
@@ -16,13 +14,8 @@ export default function StoreSettingsPage() {
     const [saving, setSaving] = useState(false)
 
     useEffect(() => {
-        void getAllPages<ManagedStore>("/stores/")
-            .then((stores) => {
-                const ownedStore = stores.find((item) => String(item.user.id) === String(user?.id))
-                if (!ownedStore) {
-                    toast.error("Your store details could not be found.")
-                    return
-                }
+        void api.get<ManagedStore>("/stores/mine/")
+            .then((ownedStore) => {
                 setStore(ownedStore)
                 setForm({
                     name: ownedStore.name,
@@ -35,7 +28,7 @@ export default function StoreSettingsPage() {
             })
             .catch((error: Error) => toast.error(error.message || "Unable to load store settings."))
             .finally(() => setLoading(false))
-    }, [user?.id])
+    }, [])
 
     const save = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()

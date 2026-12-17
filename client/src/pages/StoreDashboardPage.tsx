@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { CircleDollarSignIcon, ShoppingBasketIcon, StarIcon, TagsIcon } from "lucide-react"
+import { BanknoteIcon, CircleDollarSignIcon, ShoppingBasketIcon, StarIcon, TagsIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import { useRouter } from "@/lib/navigation"
 import toast from "react-hot-toast"
@@ -24,6 +24,7 @@ export default function Dashboard() {
     const cards = [
         { title: "Total products", value: dashboardData?.totalProducts ?? 0, icon: ShoppingBasketIcon, iconStyle: "bg-emerald-50 text-emerald-700" },
         { title: "Paid earnings", value: `${currency} ${dashboardData?.totalEarnings ?? "0.00"}`, icon: CircleDollarSignIcon, iconStyle: "bg-green-50 text-green-700" },
+        { title: "COD amount due", value: `${currency} ${dashboardData?.cashOnDeliveryDue ?? "0.00"}`, icon: BanknoteIcon, iconStyle: "bg-amber-50 text-amber-700" },
         { title: "Total orders", value: dashboardData?.totalOrders ?? 0, icon: TagsIcon, iconStyle: "bg-blue-50 text-blue-700" },
         { title: "Approved reviews", value: dashboardData?.ratings.length ?? 0, icon: StarIcon, iconStyle: "bg-amber-50 text-amber-700" },
     ]
@@ -37,7 +38,7 @@ export default function Dashboard() {
             </header>
             {dashboardData ? (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                         {cards.map(({ title, value, icon: Icon, iconStyle }) => (
                             <article key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                 <div className="flex items-center justify-between gap-4">

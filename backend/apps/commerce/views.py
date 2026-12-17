@@ -536,6 +536,12 @@ class SellerDashboardView(APIView):
     def get(self, request):
         store = get_object_or_404(Store, owner=request.user, status=Store.Status.APPROVED, is_active=True)
         items = OrderItem.objects.filter(store=store)
+        cash_on_delivery_due = items.filter(
+            order__payment_method=Order.PaymentMethod.COD,
+            order__payment_status=Order.PaymentStatus.PENDING,
+        ).exclude(order__status=Order.Status.CANCELLED).aggregate(
+            total=Sum("subtotal")
+        )["total"] or Decimal("0.00")
         return Response({
             "storeId": str(store.id),
             "storeUsername": store.username,
@@ -544,6 +550,7 @@ class SellerDashboardView(APIView):
             "totalEarnings": items.filter(order__payment_status=Order.PaymentStatus.PAID).aggregate(
                 total=Sum("subtotal")
             )["total"] or Decimal("0.00"),
+            "cashOnDeliveryDue": cash_on_delivery_due,
             "ratings": [{
                 "id": str(review.id),
                 "rating": review.rating,

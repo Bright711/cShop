@@ -245,6 +245,7 @@ class CommerceApiTests(APITestCase):
         self.assertEqual(dashboard.status_code, 200, dashboard.data)
         self.assertEqual(dashboard.data["storeUsername"], self.store.username)
         self.assertEqual(dashboard.data["totalOrders"], 1)
+        self.assertEqual(dashboard.data["cashOnDeliveryDue"], Decimal("80.00"))
 
         listings = self.client.get("/api/store/orders/")
         self.assertEqual(listings.status_code, 200, listings.data)

@@ -1,6 +1,7 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -24,6 +25,12 @@ class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_authenticated and user.role == "seller":
+            return Category.objects.filter(Q(store__isnull=True) | Q(store__owner=user))
+        return super().get_queryset()
+
     def get_permissions(self):
         if self.action in {"update", "partial_update", "destroy"}:
             return [permissions.IsAdminUser()]
@@ -33,18 +40,19 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         user = self.request.user
-        if not user.is_staff and (
-            user.role != "seller"
-            or not Store.objects.filter(
-                owner=user,
-                status=Store.Status.APPROVED,
-                is_active=True,
-            ).exists()
-        ):
+        if user.is_staff:
+            serializer.save()
+            return
+        store = Store.objects.filter(
+            owner=user,
+            status=Store.Status.APPROVED,
+            is_active=True,
+        ).first()
+        if user.role != "seller" or store is None:
             raise PermissionDenied(
                 "Only merchants with an approved, active store can create categories."
             )
-        serializer.save()
+        serializer.save(store=store)
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -52,7 +60,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     permission_classes = (IsAdminOrStoreOwner,)
     parser_classes = (JSONParser, MultiPartParser, FormParser)
     filterset_class = ProductFilter
-    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    filter_backends = (DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter)
     search_fields = ("name", "description", "sku", "category__name", "store__name")
     ordering_fields = ("price", "created_at", "name")
     ordering = ("-created_at",)
@@ -63,10 +71,14 @@ class ProductViewSet(viewsets.ModelViewSet):
         )
         user = self.request.user
         if user.is_authenticated and user.is_staff and self.action in {
-            "list", "retrieve", "update", "partial_update", "destroy"
+            "list", "retrieve", "update", "partial_update", "destroy", "mine"
         }:
             pass
-        elif user.is_authenticated and user.role == "seller":
+        elif user.is_authenticated and self.action == "mine":
+            queryset = queryset.filter(store__owner=user)
+        elif user.is_authenticated and (
+            user.role == "seller" or Store.objects.filter(owner=user).exists()
+        ):
             queryset = queryset.filter(
                 Q(is_active=True, store__status=Store.Status.APPROVED, store__is_active=True)
                 | Q(store__owner=user)
@@ -76,6 +88,10 @@ class ProductViewSet(viewsets.ModelViewSet):
                 is_active=True, store__status=Store.Status.APPROVED, store__is_active=True
             )
         return queryset
+
+    @action(detail=False, methods=("get",), permission_classes=(permissions.IsAuthenticated,))
+    def mine(self, request, *args, **kwargs):
+        return self.list(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         user = self.request.user
@@ -110,6 +126,8 @@ class StoreViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = Store.objects.select_related("owner")
+        if self.action == "mine":
+            return queryset.filter(owner=self.request.user)
         if self.request.user.is_authenticated and self.request.user.is_staff:
             return queryset
         if self.request.user.is_authenticated:
@@ -120,8 +138,10 @@ class StoreViewSet(viewsets.ModelViewSet):
         return queryset.filter(status=Store.Status.APPROVED, is_active=True)
 
     def get_permissions(self):
-        if self.action in {"list", "retrieve"}:
+        if self.action in {"list", "retrieve", "by_username"}:
             return [permissions.AllowAny()]
+        if self.action == "mine":
+            return [permissions.IsAuthenticated()]
         if self.action == "create":
             return [permissions.IsAuthenticated()]
         if self.action == "destroy":
@@ -129,11 +149,26 @@ class StoreViewSet(viewsets.ModelViewSet):
         return [IsAdminOrStoreOwner()]
 
     def get_serializer_class(self):
-        if self.action in {"list", "retrieve"} and not (
+        if self.action in {"list", "retrieve", "by_username"} and not (
             self.request.user.is_authenticated and self.request.user.is_staff
         ):
             return StoreSummarySerializer
         return StoreSerializer
+
+    @action(
+        detail=False,
+        methods=("get",),
+        url_path=r"by-username/(?P<username>[^/.]+)",
+        permission_classes=(permissions.AllowAny,),
+    )
+    def by_username(self, request, username=None):
+        store = get_object_or_404(self.get_queryset(), username=username)
+        return Response(self.get_serializer(store).data)
+
+    @action(detail=False, methods=("get",), permission_classes=(permissions.IsAuthenticated,))
+    def mine(self, request):
+        store = get_object_or_404(self.get_queryset())
+        return Response(self.get_serializer(store).data)
 
     def create(self, request, *args, **kwargs):
         if Store.objects.filter(owner=request.user).exists():

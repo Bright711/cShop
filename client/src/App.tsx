@@ -15,6 +15,7 @@ const AdminApprovePage = lazy(() => import("@/pages/AdminApprovePage"));
 const AdminCouponsPage = lazy(() => import("@/pages/AdminCouponsPage"));
 const AdminPage = lazy(() => import("@/pages/AdminPage"));
 const AdminOrdersPage = lazy(() => import("@/pages/AdminOrdersPage"));
+const AdminProductsPage = lazy(() => import("@/pages/AdminProductsPage"));
 const AdminContactMessagesPage = lazy(() => import("@/pages/AdminContactMessagesPage"));
 const AdminStoresPage = lazy(() => import("@/pages/AdminStoresPage"));
 const CartPage = lazy(() => import("@/pages/CartPage"));
@@ -61,6 +62,7 @@ export default function App() {
             <Route path="approve" element={<AdminApprovePage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="products" element={<AdminProductsPage />} />
             <Route path="contact-messages" element={<AdminContactMessagesPage />} />
             <Route path="stores" element={<AdminStoresPage />} />
           </Route>

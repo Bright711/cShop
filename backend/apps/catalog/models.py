@@ -10,6 +10,9 @@ class Category(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True)
+    store = models.ForeignKey(
+        "Store", on_delete=models.CASCADE, related_name="categories", null=True, blank=True
+    )
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to="categories/", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -59,6 +62,10 @@ class Store(models.Model):
 
 
 class Product(models.Model):
+    class Condition(models.TextChoices):
+        NEW = "new", "New"
+        USED = "used", "Used"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     store = models.ForeignKey(
         Store, on_delete=models.PROTECT, related_name="products"
@@ -70,6 +77,9 @@ class Product(models.Model):
     slug = models.SlugField(max_length=200)
     sku = models.CharField(max_length=64, unique=True)
     description = models.TextField()
+    condition = models.CharField(
+        max_length=8, choices=Condition.choices, default=Condition.NEW
+    )
     mrp = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
     price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
     stock_quantity = models.PositiveIntegerField(default=0)

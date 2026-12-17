@@ -312,6 +312,7 @@ class SellerDashboardSerializer(serializers.Serializer):
     totalProducts = serializers.IntegerField()
     totalOrders = serializers.IntegerField()
     totalEarnings = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cashOnDeliveryDue = serializers.DecimalField(max_digits=12, decimal_places=2)
     ratings = SellerDashboardReviewSerializer(many=True)
 
 

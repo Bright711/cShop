@@ -309,11 +309,11 @@ For Safaricom Daraja sandbox setup:
 
 1. Create a Daraja developer application with the **Lipa Na M-Pesa Online** product enabled; obtain that app's consumer key/secret and the sandbox shortcode/passkey shown by the product.
 2. Set `MPESA_ENVIRONMENT=sandbox`, `CURRENCY=KES`, and `CURRENCY_SYMBOL=KSh`. Set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, and `MPESA_PASSKEY` from the sandbox application/product. Keep all secrets in the backend environment, never in `client/.env`.
-3. Expose the running backend through a public HTTPS development tunnel or deployment, then set `MPESA_CALLBACK_URL` to `https://<public-host>/api/payments/webhooks/mpesa/`. Daraja cannot call `localhost`.
+3. Expose the running backend through a public HTTPS development tunnel or deployment, then set `MPESA_CALLBACK_URL` to `https://<public-host>/api/payments/webhooks/mpesa/`. The callback host must be your backend, not `sandbox.safaricom.co.ke` or `api.safaricom.co.ke`; Daraja cannot call `localhost`.
 4. Restart Django and use a whole-KES order amount and a Daraja sandbox test phone number supported by the sandbox. Configure the storefront display symbol as `VITE_CURRENCY_SYMBOL=KSh`.
 5. To use live payments, Safaricom production onboarding, a production shortcode/passkey, a verified HTTPS callback, and `MPESA_ENVIRONMENT=production` are required. Do not copy sandbox credentials into production.
 
-The local configuration currently defaults to `CURRENCY=USD` with empty Daraja credentials/callback, so M-Pesa cannot be initiated until configured. Automated tests mock Daraja; no live sandbox transaction or callback delivery has been verified in this environment.
+Without backend Daraja credentials and a public callback URL, M-Pesa cannot be initiated. Automated tests mock Daraja; no live sandbox transaction or callback delivery has been verified in this environment.
 
 ## 33. Shipping and delivery workflow
 

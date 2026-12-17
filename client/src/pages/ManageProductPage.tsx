@@ -3,7 +3,7 @@ import Image from "@/components/Image"
 import Loading from "@/components/Loading"
 import toast from "react-hot-toast"
 import { api, getAllPages } from "@/services/api"
-import type { ApiProduct, SellerDashboard as SellerDashboardData } from "@/types/ecommerce"
+import type { ApiProduct } from "@/types/ecommerce"
 
 export default function StoreManageProducts() {
     const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "KSh"
@@ -12,11 +12,12 @@ export default function StoreManageProducts() {
     const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({})
     const [updating, setUpdating] = useState<string | null>(null)
     const [uploadingImage, setUploadingImage] = useState<string | null>(null)
+    const [deleting, setDeleting] = useState<string | null>(null)
 
     useEffect(() => {
-        void api.get<SellerDashboardData>("/store/dashboard/")
-            .then(async (dashboard) => {
-                const items = await getAllPages<ApiProduct>(`/products/?store=${encodeURIComponent(dashboard.storeUsername)}`)
+        void api.get("/store/dashboard/")
+            .then(async () => {
+                const items = await getAllPages<ApiProduct>("/products/mine/")
                 setProducts(items)
                 setStockDrafts(Object.fromEntries(items.map((product) => [product.id, String(product.stock_quantity)])))
             })
@@ -77,6 +78,20 @@ export default function StoreManageProducts() {
         }
     }
 
+    const deleteProduct = async (product: ApiProduct) => {
+        if (!window.confirm(`Delete ${product.name}?`)) return
+        setDeleting(product.id)
+        try {
+            await api.delete(`/products/${product.id}/`)
+            setProducts((current) => current.filter((item) => item.id !== product.id))
+            toast.success("Product deleted.")
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to delete product.")
+        } finally {
+            setDeleting(null)
+        }
+    }
+
     if (loading) return <Loading />
 
     return (
@@ -99,6 +114,7 @@ export default function StoreManageProducts() {
                                 <th className="px-4 py-3">Stock</th>
                                 <th className="px-4 py-3">Image</th>
                                 <th className="px-4 py-3">Visible</th>
+                                <th className="px-4 py-3">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -155,6 +171,16 @@ export default function StoreManageProducts() {
                                             onChange={() => void toggleActive(product)}
                                             disabled={updating === product.id}
                                         />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => void deleteProduct(product)}
+                                            disabled={deleting === product.id}
+                                            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                                        >
+                                            {deleting === product.id ? "Deleting…" : "Delete"}
+                                        </button>
                                     </td>
                                 </tr>
                             ))}

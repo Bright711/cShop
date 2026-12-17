@@ -136,7 +136,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = (
-            "id", "name", "slug", "description", "sku", "mrp", "price",
+            "id", "name", "slug", "description", "condition", "sku", "mrp", "price",
             "images", "image_uploads", "category", "category_id", "storeId",
             "store_id", "store", "stock_quantity", "inStock", "is_active",
             "is_featured", "rating", "created_at", "updated_at",
@@ -173,6 +173,19 @@ class ProductSerializer(serializers.ModelSerializer):
         mrp = attrs.get("mrp", getattr(self.instance, "mrp", None))
         if price is not None and mrp is not None and price > mrp:
             raise serializers.ValidationError({"price": "Sale price cannot exceed MRP."})
+        request = self.context.get("request")
+        category = attrs.get("category")
+        if (
+            request
+            and request.user.is_authenticated
+            and not request.user.is_staff
+            and category is not None
+            and category.store_id is not None
+            and category.store.owner_id != request.user.id
+        ):
+            raise serializers.ValidationError(
+                {"category_id": "You may only use categories available to your store."}
+            )
         return attrs
 
     def create(self, validated_data):

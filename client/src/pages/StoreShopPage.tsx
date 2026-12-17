@@ -6,8 +6,8 @@ import { MailIcon, MapPinIcon } from "lucide-react";
 import Loading from "@/components/Loading";
 import Image from "@/components/Image";
 import { Link } from "react-router-dom";
-import { api } from "@/services/api";
-import type { ApiProduct, ApiStore, Paginated } from "@/types/ecommerce";
+import { api, getAllPages } from "@/services/api";
+import type { ApiProduct, ApiStore } from "@/types/ecommerce";
 import { normalizeProduct } from "@/types/ecommerce";
 import toast from "react-hot-toast";
 
@@ -24,12 +24,12 @@ export default function StoreShop() {
         setLoading(true);
         setNotFound(false);
         void Promise.all([
-            api.get<ApiStore>(`/stores/${encodeURIComponent(username)}/`),
-            api.get<Paginated<ApiProduct> | ApiProduct[]>(`/products/?store=${encodeURIComponent(username)}`),
+            api.get<ApiStore>(`/stores/by-username/${encodeURIComponent(username)}/`),
+            getAllPages<ApiProduct>(`/products/?store=${encodeURIComponent(username)}`),
         ]).then(([store, response]) => {
             if (!active) return;
             setStoreInfo(store);
-            setProducts((Array.isArray(response) ? response : response.results).map(normalizeProduct));
+            setProducts(response.map(normalizeProduct));
         }).catch((error: unknown) => {
             if (!active) return;
             setNotFound(true);

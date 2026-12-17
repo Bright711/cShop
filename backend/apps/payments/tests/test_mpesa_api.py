@@ -193,7 +193,22 @@ class MpesaCallbackTests(APITestCase):
         self.assertEqual(post_json.call_args.args[0], "/mpesa/stkpush/v1/processrequest")
         self.assertEqual(post_json.call_args.args[1]["Amount"], 100)
         self.assertEqual(post_json.call_args.args[1]["PhoneNumber"], "254712345678")
+        self.assertEqual(post_json.call_args.args[1]["AccountReference"], self.payment.id.hex[:12].upper())
+        self.assertLessEqual(len(post_json.call_args.args[1]["AccountReference"]), 12)
+        self.assertLessEqual(len(post_json.call_args.args[1]["TransactionDesc"]), 13)
         self.assertEqual(result.status, Payment.Status.PENDING)
+
+    @override_settings(
+        CURRENCY="KES",
+        MPESA_SHORTCODE="174379",
+        MPESA_PASSKEY="test-passkey",
+        MPESA_CALLBACK_URL="https://sandbox.safaricom.co.ke/api/payments/webhooks/mpesa/",
+    )
+    @patch("apps.payments.services._post_json")
+    def test_stk_push_rejects_safaricom_api_host_as_callback_url(self, post_json):
+        with self.assertRaisesRegex(PaymentProviderError, "public backend callback endpoint"):
+            initiate_mpesa(self.payment, "0712345678")
+        post_json.assert_not_called()
 
 
     def test_users_cannot_read_another_customers_payment(self):

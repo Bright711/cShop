@@ -99,7 +99,12 @@ const ProductDetails = ({ product }: { product: ApiProduct }) => {
                 </div>
             </div>
             <div className="flex-1">
-                <h1 className="text-3xl font-semibold text-slate-800">{product.name}</h1>
+                <div className="flex flex-wrap items-center gap-3">
+                    <h1 className="text-3xl font-semibold text-slate-800">{product.name}</h1>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${product.condition === "used" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                        {product.condition === "used" ? "Used" : "New"}
+                    </span>
+                </div>
                 <div className='flex items-center mt-2'>
                     {Array(5).fill('').map((_, index) => (
                         <StarIcon key={index} size={14} className='text-transparent mt-0.5' fill={averageRating >= index + 1 ? "#00C950" : "#D1D5DB"} />

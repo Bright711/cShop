@@ -1,4 +1,4 @@
-import { ClipboardListIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react";
+import { ClipboardListIcon, HomeIcon, MailIcon, PackageIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react";
 import { usePathname } from "@/lib/navigation";
 import Avatar from "@/components/Avatar";
 import Link from "@/components/Link";
@@ -9,6 +9,7 @@ const sidebarLinks = [
   { name: "Stores", href: "/admin/stores", icon: StoreIcon },
   { name: "Store approvals", href: "/admin/approve", icon: ShieldCheckIcon },
   { name: "Orders", href: "/admin/orders", icon: ClipboardListIcon },
+  { name: "Products", href: "/admin/products", icon: PackageIcon },
   { name: "Contact messages", href: "/admin/contact-messages", icon: MailIcon },
   { name: "Coupons", href: "/admin/coupons", icon: TicketPercentIcon },
 ];
